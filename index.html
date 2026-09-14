@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scheda Personaggio D&D</title>
+<style>
+  :root{
+    --bg:#1a1410; --panel:#241c15; --panel2:#2e2419; --ink:#ede4d3;
+    --muted:#9c8b73; --line:#4a3a28; --gold:#c9a24b; --red:#b5433a;
+    --green:#5a8f5a; --blue:#4a6fa5;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+    line-height:1.4; padding-bottom:70px;
+  }
+  h1,h2,h3{font-family:"Trattatello","Papyrus","Iowan Old Style",Georgia,serif; margin:0}
+  .wrap{max-width:1100px; margin:0 auto; padding:16px}
+
+  /* --- Layout tablet: pannelli su 2 colonne (masonry via CSS columns) --- */
+  @media(min-width:768px) and (max-width:1200px){
+    body{padding-bottom:16px}
+    .wrap{max-width:100%; padding:16px 20px 20px}
+    .panels{display:block; column-count:2; column-gap:16px}
+    .panels>.panel{break-inside:avoid; margin:0 0 16px; display:inline-block; width:100%}
+    .panels>.toolbar{column-span:all; margin-bottom:14px}
+    /* controlli più comodi al tocco */
+    button{padding:10px 16px; font-size:1rem}
+    .stepper button{padding:8px 14px; min-width:52px; font-size:1.05rem}
+    input,textarea,select{padding:9px 10px; font-size:1rem}
+    .pip{width:26px; height:26px}
+    .checkline input[type=checkbox]{width:22px;height:22px}
+    .chk{width:26px;height:26px}
+    .abil input{width:56px; font-size:1.05rem}
+    .rowdel{font-size:1.4rem; padding:6px 10px}
+  }
+  /* orientamento verticale del tablet: colonna singola, più respiro */
+  @media(min-width:768px) and (max-width:900px) and (orientation:portrait){
+    .panels{display:block; column-count:1}
+  }
+
+  /* Barra azioni fissa */
+  .bar{
+    position:fixed; bottom:0; left:0; right:0; z-index:50;
+    background:#15100b; border-top:2px solid var(--gold);
+    display:flex; gap:8px; padding:10px 16px; justify-content:center; flex-wrap:wrap;
+  }
+  .bar .fill{flex:1; min-width:60px; color:var(--muted); font-size:.85rem; align-self:center; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .bar select{font-family:inherit; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px 10px; max-width:200px}
+  .bar select:hover{border-color:var(--gold)}
+  .saved{font-size:.78rem; align-self:center; padding:4px 8px; border-radius:5px; white-space:nowrap}
+  .saved{color:var(--green)}
+  .saved.saving{color:var(--gold)}
+  button{
+    font-family:inherit; cursor:pointer; border:1px solid var(--line);
+    background:var(--panel2); color:var(--ink); border-radius:6px;
+    padding:8px 14px; font-size:.95rem;
+  }
+  button:hover{border-color:var(--gold)}
+  button.gold{background:var(--gold); color:#1a1410; font-weight:bold; border-color:var(--gold)}
+  button.red{border-color:var(--red)}
+
+  .grid{display:grid; gap:14px}
+  @media(min-width:760px){ .cols3{grid-template-columns:220px 1fr} }
+  @media(min-width:600px){ .cols2{grid-template-columns:1fr 1fr} }
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px}
+  .panel h2{font-size:1.25rem; color:var(--gold); border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:12px; letter-spacing:.5px}
+
+  label{font-size:.72rem; color:var(--muted); display:block; text-transform:uppercase; letter-spacing:.6px}
+  input,textarea,select{
+    font-family:inherit; background:#181109; color:var(--ink);
+    border:1px solid var(--line); border-radius:5px; padding:6px 8px; width:100%;
+  }
+  input:focus,textarea:focus{outline:none; border-color:var(--gold)}
+  textarea{resize:vertical; min-height:60px; line-height:1.35}
+
+  /* intestazione */
+  .head{display:grid; gap:10px; grid-template-columns:1fr; }
+  @media(min-width:600px){ .head{grid-template-columns:1.4fr 1fr 1fr .8fr} }
+
+  /* risorse principali */
+  .res{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .hpbox{text-align:center}
+  .hpbig{display:flex; align-items:baseline; justify-content:center; gap:4px; margin:4px 0}
+  .hpbig input{width:70px; text-align:center; font-size:1.6rem; padding:2px}
+  .hpbig .sep{color:var(--muted); font-size:1.4rem}
+  .stepper{display:flex; gap:4px; justify-content:center; margin-top:6px}
+  .stepper button{padding:4px 10px; min-width:38px}
+  .mini{font-size:.7rem; color:var(--muted); text-align:center; margin-top:4px}
+
+  /* caratteristiche */
+  .abils{display:grid; gap:10px; grid-template-columns:repeat(3,1fr)}
+  @media(min-width:600px){ .abils{grid-template-columns:repeat(6,1fr)} }
+  .abil{background:var(--panel2); border:1px solid var(--line); border-radius:8px; text-align:center; padding:8px 4px}
+  .abil .name{font-size:.7rem; color:var(--muted); text-transform:uppercase}
+  .abil .mod{font-size:1.5rem; color:var(--gold)}
+  .abil input{width:46px; text-align:center; margin:2px auto 0; font-size:.95rem}
+
+  /* slot incantesimo */
+  .slots{display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .slot{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px}
+  .slot .lvl{font-size:.75rem; color:var(--muted); display:flex; justify-content:space-between; align-items:center}
+  .pips{display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; min-height:20px}
+  .pip{width:20px; height:20px; border-radius:50%; border:2px solid var(--blue); cursor:pointer; background:transparent; padding:0}
+  .pip.used{background:var(--blue)}
+  .slotcfg{display:flex; align-items:center; gap:4px; margin-top:6px}
+  .slotcfg input{width:44px; text-align:center; padding:3px}
+  .slotcfg span{font-size:.7rem; color:var(--muted)}
+
+  /* liste generiche a righe */
+  .rows{display:flex; flex-direction:column; gap:6px}
+  .row{display:grid; gap:6px; align-items:center; background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:6px}
+  .rowdel{border:none; background:transparent; color:var(--red); padding:2px 6px; font-size:1.1rem}
+  .rowdel:hover{color:#e06]}
+  .addbtn{align-self:flex-start; font-size:.85rem; padding:5px 12px}
+
+  /* abilità/risorse usabili con checkbox uso */
+  .usebox{display:flex; align-items:center; gap:6px}
+  .chk{width:20px; height:20px; accent-color:var(--gold); cursor:pointer}
+
+  /* tabellina skill/tiri salvezza */
+  .checkline{display:grid; grid-template-columns:auto 1fr auto; gap:6px; align-items:center; padding:2px 0; font-size:.9rem}
+  .checkline input[type=checkbox]{width:16px;height:16px;accent-color:var(--gold)}
+  .checkline .bonus{width:48px; text-align:center; padding:3px}
+
+  .flex{display:flex; gap:10px; flex-wrap:wrap}
+  .flex>div{flex:1; min-width:80px}
+  details summary{cursor:pointer; color:var(--gold); font-size:1.1rem; margin:6px 0}
+  .toast{position:fixed; top:16px; left:50%; transform:translateX(-50%); background:var(--green); color:#fff; padding:10px 18px; border-radius:8px; z-index:100; opacity:0; transition:.3s; pointer-events:none}
+  .toast.show{opacity:1}
+  .deathrow{display:flex; gap:14px; justify-content:center; margin-top:6px}
+  .deathrow .g{display:flex; gap:4px; align-items:center}
+
+  /* pannelli comprimibili */
+  .panel>h2{cursor:pointer; user-select:none; position:relative; padding-right:26px}
+  .panel>h2::after{content:"▾"; position:absolute; right:6px; top:0; font-size:.9rem; color:var(--muted); transition:transform .2s}
+  .panel.collapsed>h2{border-bottom-color:transparent; margin-bottom:0; padding-bottom:0}
+  .panel.collapsed>h2::after{transform:rotate(-90deg)}
+  .panel.collapsed>*:not(h2){display:none !important}
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  .toolbar button{font-size:.82rem; padding:5px 10px}
+  .toolbar .lbl{color:var(--muted); font-size:.78rem; margin-right:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="panels grid" style="gap:14px">
+
+  <div class="toolbar" style="justify-content:space-between">
+    <div class="toolbar">
+      <span class="lbl">Sezioni:</span>
+      <button onclick="allPanels(true)">Espandi tutto</button>
+      <button onclick="allPanels(false)">Comprimi tutto</button>
+    </div>
+    <span class="lbl">Clicca un titolo per nascondere/mostrare il blocco</span>
+  </div>
+
+  <!-- INTESTAZIONE -->
+  <div class="panel">
+    <h2>Anagrafica</h2>
+    <div class="head">
+      <div><label>Nome</label><input id="f_nome" placeholder="Nome personaggio"></div>
+      <div><label>Classe / Livello</label><input id="f_classe" placeholder="es. Mago 5"></div>
+      <div><label>Razza</label><input id="f_razza" placeholder="es. Elfo"></div>
+      <div><label>Comp. (bonus)</label><input id="f_prof" placeholder="+3"></div>
+    </div>
+    <div class="flex" style="margin-top:10px">
+      <div><label>Sottoclasse</label><input id="f_sub" placeholder="es. Circolo delle Stelle"></div>
+      <div><label>Background</label><input id="f_bg" placeholder="es. Contadino"></div>
+      <div><label>Iniziativa</label><input id="f_init" placeholder="+2"></div>
+      <div><label>Velocità</label><input id="f_speed" placeholder="9m"></div>
+      <div><label>Perc. Passiva</label><input id="f_pp" placeholder="17"></div>
+    </div>
+  </div>
+
+  <!-- RISORSE VITALI -->
+  <div class="panel">
+    <h2>Punti Ferita & Risorse</h2>
+    <div class="res">
+      <div class="hpbox">
+        <label>PF attuali / massimi</label>
+        <div class="hpbig">
+          <input id="hp_cur" type="number" value="0">
+          <span class="sep">/</span>
+          <input id="hp_max" type="number" value="0">
+        </div>
+        <div class="stepper">
+          <button onclick="hp(-5)">−5</button>
+          <button onclick="hp(-1)">−1</button>
+          <button onclick="hp(1)">+1</button>
+          <button onclick="hp(5)">+5</button>
+        </div>
+      </div>
+      <div class="hpbox">
+        <label>PF temporanei</label>
+        <div class="hpbig"><input id="hp_temp" type="number" value="0"></div>
+        <div class="stepper">
+          <button onclick="temp(-1)">−1</button>
+          <button onclick="temp(1)">+1</button>
+          <button onclick="document.getElementById('hp_temp').value=0">Azzera</button>
+        </div>
+      </div>
+      <div class="hpbox">
+        <label>Classe Armatura</label>
+        <div class="hpbig"><input id="f_ca" type="number" value="10"></div>
+        <div class="mini">CA</div>
+      </div>
+      <div class="hpbox">
+        <label>Dadi Vita</label>
+        <div class="hpbig" style="gap:2px"><input id="hd_cur" type="number" value="0" style="width:50px"><span class="sep">/</span><input id="hd_max" type="number" value="0" style="width:50px"></div>
+        <div class="mini">usati / totali</div>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label>Tiri Salvezza contro Morte</label>
+      <div class="deathrow">
+        <div class="g"><span style="color:var(--green)">Successi</span>
+          <input type="checkbox" class="chk" id="ds_s1"><input type="checkbox" class="chk" id="ds_s2"><input type="checkbox" class="chk" id="ds_s3">
+        </div>
+        <div class="g"><span style="color:var(--red)">Fallimenti</span>
+          <input type="checkbox" class="chk" id="ds_f1"><input type="checkbox" class="chk" id="ds_f2"><input type="checkbox" class="chk" id="ds_f3">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARATTERISTICHE -->
+  <div class="panel">
+    <h2>Caratteristiche</h2>
+    <div class="abils" id="abils"></div>
+  </div>
+
+  <!-- LANCIO INCANTESIMI -->
+  <div class="panel">
+    <h2>Lancio Incantesimi</h2>
+    <div class="flex">
+      <div><label>Caratteristica</label><input id="sc_abil" placeholder="es. SAG"></div>
+      <div><label>Modificatore</label><input id="sc_mod" placeholder="+4"></div>
+      <div><label>CD Tiro Salvezza</label><input id="sc_dc" placeholder="15"></div>
+      <div><label>Bonus Attacco</label><input id="sc_atk" placeholder="+7"></div>
+    </div>
+  </div>
+
+  <!-- SLOT INCANTESIMO -->
+  <div class="panel">
+    <h2>Slot Incantesimo <span style="font-size:.75rem;color:var(--muted)">— clicca i cerchi per segnare gli usati</span></h2>
+    <div class="slots" id="slots"></div>
+    <button class="addbtn" style="margin-top:10px" onclick="resetSlots()">↺ Recupera tutti gli slot (riposo lungo)</button>
+  </div>
+
+  <!-- ABILITA / RISORSE USABILI -->
+  <div class="panel">
+    <h2>Abilità & Risorse a consumo</h2>
+    <p style="color:var(--muted);font-size:.8rem;margin:0 0 10px">Poteri, cariche, Punti Stregoneria, Ispirazione Bardica, Channel Divinity, pozioni… Spunta quando usi, imposta usi max.</p>
+    <div class="rows" id="resources"></div>
+    <button class="addbtn" onclick="addResource()">+ Aggiungi risorsa</button>
+    <button class="addbtn" onclick="resetResources()">↺ Ripristina tutte</button>
+  </div>
+
+  <!-- ARMI -->
+  <div class="panel">
+    <h2>Armi & Attacchi</h2>
+    <div class="rows" id="weapons"></div>
+    <button class="addbtn" onclick="addWeapon()">+ Arma</button>
+  </div>
+
+  <!-- RIFERIMENTO (statico, di rado cambia) -->
+  <div class="panel">
+    <h2>Scheda di Riferimento</h2>
+    <div class="cols2 grid">
+      <div>
+        <h3 style="color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Privilegi di Classe</h3>
+        <textarea id="f_class_feat" style="min-height:120px"></textarea>
+      </div>
+      <div>
+        <h3 style="color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Tratti di Specie & Talenti</h3>
+        <textarea id="f_traits" style="min-height:120px"></textarea>
+      </div>
+      <div>
+        <h3 style="color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Competenze & Linguaggi</h3>
+        <textarea id="f_prof_lang" style="min-height:100px"></textarea>
+      </div>
+      <div>
+        <h3 style="color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Incantesimi Preparati</h3>
+        <textarea id="f_spells" style="min-height:100px"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONDIZIONI / NOTE SESSIONE -->
+  <div class="panel">
+    <h2>Condizioni & Note</h2>
+    <div class="cols3 grid">
+      <div>
+        <h3 style="color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Condizioni</h3>
+        <div class="rows" id="conditions"></div>
+        <button class="addbtn" onclick="addCondition()">+ Condizione</button>
+      </div>
+      <div>
+        <h3 style="color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Note della Sessione</h3>
+        <textarea id="f_note" style="min-height:140px" placeholder="Iniziativa, nemici, indizi, cosa succede…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- EQUIPAGGIAMENTO / MONETE -->
+  <div class="panel">
+    <h2>Inventario & Monete</h2>
+    <div class="flex" style="margin-bottom:10px">
+      <div><label>MR</label><input id="c_mr" type="number" value="0"></div>
+      <div><label>MA</label><input id="c_ma" type="number" value="0"></div>
+      <div><label>ME</label><input id="c_me" type="number" value="0"></div>
+      <div><label>MP</label><input id="c_mp" type="number" value="0"></div>
+      <div><label>MPt</label><input id="c_mpt" type="number" value="0"></div>
+    </div>
+    <div class="rows" id="items"></div>
+    <button class="addbtn" onclick="addItem()">+ Oggetto</button>
+  </div>
+
+  <details class="panel">
+    <summary>Come funziona</summary>
+    <p style="color:var(--muted);font-size:.85rem">I dati si salvano <b>automaticamente</b> in questo browser (IndexedDB): chiudi e riapri la pagina e ritrovi tutto com'era — non serve esportare ogni volta. Puoi tenere <b>più personaggi</b> col menù a tendina in basso e passare dall'uno all'altro.</p>
+    <p style="color:var(--muted);font-size:.85rem">Il salvataggio è <b>locale a questo dispositivo/browser</b>: non si sincronizza da solo tra PC e tablet, e svuotare i dati del sito lo cancella. Per spostare un personaggio su un altro dispositivo, o per tenere un backup, usa <b>Esporta</b> → il file <code>.json</code> si ricarica con <b>Importa</b> ovunque.</p>
+  </details>
+
+</div>
+</div>
+
+<!-- BARRA -->
+<div class="bar">
+  <select id="charsel" onchange="switchChar(this.value)" title="Personaggio attivo"></select>
+  <button onclick="newChar()">＋ Nuovo</button>
+  <button onclick="duplicateChar()">⎘ Duplica</button>
+  <button class="red" onclick="deleteChar()">🗑 Elimina</button>
+  <span class="fill" id="who">—</span>
+  <span class="saved" id="savestate">salvato</span>
+  <button class="gold" onclick="exportJSON()">⬇ Esporta</button>
+  <button onclick="document.getElementById('imp').click()">⬆ Importa</button>
+  <input type="file" id="imp" accept=".json" style="display:none" onchange="importJSON(event)">
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Config caratteristiche ----------
+const ABILS=[["for","FOR"],["des","DES"],["cos","COS"],["int","INT"],["sag","SAG"],["car","CAR"]];
+const abilsBox=document.getElementById('abils');
+ABILS.forEach(([id,lab])=>{
+  const d=document.createElement('div'); d.className='abil';
+  d.innerHTML=`<div class="name">${lab}</div><div class="mod" id="mod_${id}">+0</div><input type="number" id="ab_${id}" value="10">`;
+  abilsBox.appendChild(d);
+  const inp=d.querySelector('input');
+  const upd=()=>{const v=parseInt(inp.value||10);const m=Math.floor((v-10)/2);document.getElementById('mod_'+id).textContent=(m>=0?'+':'')+m;};
+  inp.addEventListener('input',upd); upd();
+});
+
+// ---------- Slot incantesimo ----------
+const slotsBox=document.getElementById('slots');
+let slotData=[]; // [{max, used}] index0 = livello1
+for(let i=1;i<=9;i++){ slotData.push({max:0,used:0}); }
+function renderSlots(){
+  slotsBox.innerHTML='';
+  slotData.forEach((s,i)=>{
+    const d=document.createElement('div'); d.className='slot';
+    let pips='';
+    for(let p=0;p<s.max;p++) pips+=`<button class="pip ${p<s.used?'used':''}" onclick="toggleSlot(${i},${p})"></button>`;
+    d.innerHTML=`<div class="lvl"><span>Livello ${i+1}</span><span>${s.used}/${s.max}</span></div>
+      <div class="pips">${pips||'<span style=\"color:var(--muted);font-size:.7rem\">—</span>'}</div>
+      <div class="slotcfg"><span>max</span><input type="number" min="0" value="${s.max}" onchange="setSlotMax(${i},this.value)"></div>`;
+    slotsBox.appendChild(d);
+  });
+}
+function toggleSlot(i,p){ // clic su un pip: se non usato -> usa fino a p+1; se ultimo usato -> libera
+  const s=slotData[i];
+  if(p<s.used){ s.used=p; } else { s.used=p+1; }
+  renderSlots();
+}
+function setSlotMax(i,v){ slotData[i].max=Math.max(0,parseInt(v||0)); if(slotData[i].used>slotData[i].max)slotData[i].used=slotData[i].max; renderSlots(); }
+function resetSlots(){ slotData.forEach(s=>s.used=0); renderSlots(); if(typeof markDirty==='function'&&!suppressDirty)markDirty(); }
+renderSlots();
+
+// ---------- Risorse a consumo ----------
+const resBox=document.getElementById('resources');
+let resList=[];
+function addResource(name='',max=1,used=0){ resList.push({name,max,used}); renderRes(); }
+function renderRes(){
+  resBox.innerHTML='';
+  resList.forEach((r,i)=>{
+    const row=document.createElement('div'); row.className='row';
+    row.style.gridTemplateColumns='1fr auto auto auto';
+    let pips='';
+    for(let p=0;p<r.max;p++) pips+=`<button class="pip ${p<r.used?'used':''}" style="border-color:var(--gold);${p<r.used?'background:var(--gold)':''}" onclick="toggleRes(${i},${p})"></button>`;
+    row.innerHTML=`
+      <input value="${esc(r.name)}" placeholder="Nome risorsa" onchange="resList[${i}].name=this.value">
+      <div class="pips" style="min-height:0">${pips||''}</div>
+      <div class="slotcfg"><span>max</span><input type="number" min="0" value="${r.max}" style="width:44px" onchange="setResMax(${i},this.value)"></div>
+      <button class="rowdel" onclick="resList.splice(${i},1);renderRes()">✕</button>`;
+    resBox.appendChild(row);
+  });
+}
+function toggleRes(i,p){const r=resList[i]; if(p<r.used)r.used=p; else r.used=p+1; renderRes();}
+function setResMax(i,v){resList[i].max=Math.max(0,parseInt(v||0)); if(resList[i].used>resList[i].max)resList[i].used=resList[i].max; renderRes();}
+function resetResources(){resList.forEach(r=>r.used=0); renderRes(); if(typeof markDirty==='function'&&!suppressDirty)markDirty();}
+
+// ---------- Liste semplici (condizioni, oggetti) ----------
+let condList=[], itemList=[], weapList=[];
+function addWeapon(name='',atk='',dmg='',notes=''){weapList.push({name,atk,dmg,notes}); renderWeapons();}
+function renderWeapons(){
+  const b=document.getElementById('weapons'); b.innerHTML='';
+  if(weapList.length){
+    const h=document.createElement('div'); h.className='row';
+    h.style.cssText='grid-template-columns:1fr 70px 90px 1.4fr auto;background:transparent;border:none;padding:2px 6px;color:var(--muted);font-size:.7rem;text-transform:uppercase';
+    h.innerHTML='<span>Nome</span><span>Attacco</span><span>Danni</span><span>Note</span><span></span>';
+    b.appendChild(h);
+  }
+  weapList.forEach((w,i)=>{
+    const r=document.createElement('div'); r.className='row'; r.style.gridTemplateColumns='1fr 70px 90px 1.4fr auto';
+    r.innerHTML=`<input value="${esc(w.name)}" placeholder="Arma" onchange="weapList[${i}].name=this.value">
+      <input value="${esc(w.atk)}" placeholder="+5" style="text-align:center" onchange="weapList[${i}].atk=this.value">
+      <input value="${esc(w.dmg)}" placeholder="1d6+2" style="text-align:center" onchange="weapList[${i}].dmg=this.value">
+      <input value="${esc(w.notes)}" placeholder="note" onchange="weapList[${i}].notes=this.value">
+      <button class="rowdel" onclick="weapList.splice(${i},1);renderWeapons()">✕</button>`;
+    b.appendChild(r);
+  });
+}
+function addCondition(txt=''){condList.push(txt); renderCond();}
+function renderCond(){
+  const b=document.getElementById('conditions'); b.innerHTML='';
+  condList.forEach((c,i)=>{
+    const r=document.createElement('div'); r.className='row'; r.style.gridTemplateColumns='1fr auto';
+    r.innerHTML=`<input value="${esc(c)}" placeholder="es. Avvelenato" onchange="condList[${i}]=this.value">
+      <button class="rowdel" onclick="condList.splice(${i},1);renderCond()">✕</button>`;
+    b.appendChild(r);
+  });
+}
+function addItem(name='',qty=''){itemList.push({name,qty}); renderItems();}
+function renderItems(){
+  const b=document.getElementById('items'); b.innerHTML='';
+  itemList.forEach((it,i)=>{
+    const r=document.createElement('div'); r.className='row'; r.style.gridTemplateColumns='1fr 70px auto';
+    r.innerHTML=`<input value="${esc(it.name)}" placeholder="Oggetto" onchange="itemList[${i}].name=this.value">
+      <input value="${esc(it.qty)}" placeholder="q.tà" onchange="itemList[${i}].qty=this.value">
+      <button class="rowdel" onclick="itemList.splice(${i},1);renderItems()">✕</button>`;
+    b.appendChild(r);
+  });
+}
+function esc(s){return String(s??'').replace(/"/g,'&quot;');}
+
+// ---------- Stato completo ----------
+const SIMPLE=['f_nome','f_classe','f_razza','f_prof','f_ca','f_note',
+  'f_sub','f_bg','f_init','f_speed','f_pp',
+  'sc_abil','sc_mod','sc_dc','sc_atk',
+  'f_class_feat','f_traits','f_prof_lang','f_spells',
+  'hp_cur','hp_max','hp_temp','hd_cur','hd_max',
+  'c_mr','c_ma','c_me','c_mp','c_mpt',
+  'ds_s1','ds_s2','ds_s3','ds_f1','ds_f2','ds_f3'];
+const ABIN=ABILS.map(a=>'ab_'+a[0]);
+
+function hp(n){const c=document.getElementById('hp_cur');c.value=(parseInt(c.value||0)+n); if(typeof markDirty==='function'&&!suppressDirty)markDirty();}
+function temp(n){const c=document.getElementById('hp_temp');c.value=Math.max(0,parseInt(c.value||0)+n); if(typeof markDirty==='function'&&!suppressDirty)markDirty();}
+
+function collect(){
+  const o={_v:1,fields:{},abils:{},slots:slotData,resources:resList,conditions:condList,items:itemList,weapons:weapList,checks:{},panels:collectPanels()};
+  SIMPLE.forEach(id=>{const e=document.getElementById(id); o.fields[id]=e.type==='checkbox'?e.checked:e.value;});
+  ABIN.forEach(id=>o.abils[id]=document.getElementById(id).value);
+  return o;
+}
+function apply(o){
+  if(!o)return;
+  Object.entries(o.fields||{}).forEach(([id,v])=>{const e=document.getElementById(id); if(!e)return; if(e.type==='checkbox')e.checked=v; else e.value=v;});
+  Object.entries(o.abils||{}).forEach(([id,v])=>{const e=document.getElementById(id); if(e){e.value=v; e.dispatchEvent(new Event('input'));}});
+  slotData = (o.slots&&o.slots.length===9)?o.slots:slotData; renderSlots();
+  resList = o.resources||[]; renderRes();
+  condList = o.conditions||[]; renderCond();
+  itemList = o.items||[]; renderItems();
+  weapList = o.weapons||[]; renderWeapons();
+  applyPanels(o.panels);
+  updateWho();
+}
+function updateWho(){const n=document.getElementById('f_nome').value, c=document.getElementById('f_classe').value; document.getElementById('who').textContent=(n||'Senza nome')+(c?' — '+c:'');}
+document.getElementById('f_nome').addEventListener('input',updateWho);
+document.getElementById('f_classe').addEventListener('input',updateWho);
+
+// ---------- Export / Import ----------
+function exportJSON(){
+  const data=collect();
+  const name=(document.getElementById('f_nome').value||'personaggio').replace(/[^\w\-]+/g,'_');
+  const stamp=new Date().toISOString().slice(0,10);
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`${name}_${stamp}.json`; a.click(); URL.revokeObjectURL(a.href);
+  toast('Scheda esportata ✓');
+}
+function importJSON(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=async ()=>{ try{ const d=JSON.parse(r.result); if(db){ await importAsNewChar(d); toast('Importato come nuovo personaggio ✓'); } else { suppressDirty=true; apply(d); suppressDirty=false; toast('Scheda caricata ✓'); } }catch(e){ toast('File non valido'); } };
+  r.readAsText(f); ev.target.value='';
+}
+function toast(m){const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800);}
+
+// ---------- Pannelli comprimibili ----------
+const panels=[...document.querySelectorAll('.panel')].filter(p=>p.querySelector(':scope > h2'));
+panels.forEach((p,i)=>{
+  const key = p.querySelector(':scope > h2').textContent.trim();
+  p.dataset.pkey = key;
+  p.querySelector(':scope > h2').addEventListener('click',()=>{p.classList.toggle('collapsed'); if(typeof markDirty==='function'&&!suppressDirty)markDirty();});
+});
+function allPanels(open){ panels.forEach(p=>p.classList.toggle('collapsed',!open)); if(typeof markDirty==='function'&&!suppressDirty)markDirty(); }
+function collectPanels(){ const o={}; panels.forEach(p=>o[p.dataset.pkey]=p.classList.contains('collapsed')); return o; }
+function applyPanels(o){ if(!o)return; panels.forEach(p=>{ if(p.dataset.pkey in o) p.classList.toggle('collapsed',!!o[p.dataset.pkey]); }); }
+
+// ---------- Personaggio di esempio (primo avvio) ----------
+const MAGNUS = {
+  _v:1,
+  fields:{
+    f_nome:'Magnus', f_classe:'Druido 4 / Monaco 1', f_razza:'Umano', f_prof:'+3',
+    f_sub:'Circolo delle Stelle', f_bg:'Contadino', f_init:'+2', f_speed:'9m', f_pp:'17',
+    f_ca:'16',
+    sc_abil:'SAG', sc_mod:'+4', sc_dc:'15', sc_atk:'+7',
+    hp_cur:'47', hp_max:'47', hp_temp:'0', hd_cur:'0', hd_max:'5',
+    c_mr:'0', c_ma:'0', c_me:'0', c_mp:'0', c_mpt:'0',
+    ds_s1:false, ds_s2:false, ds_s3:false, ds_f1:false, ds_f2:false, ds_f3:false,
+    f_note:'',
+    f_class_feat:
+`ATTIVE
+• Wild Shape (2) – 6 forme da CR 1/2
+• Star Map (SAG / riposo lungo)
+• Starry Form (via Wild Shape)
+
+PASSIVE
+• Unarmed Defense
+• Martial Arts (1d6)
+• Druidic
+• Primal Order – +1 trucchetto
+• Wild Companion – trova famiglio preparato`,
+    f_traits:
+`TRATTI DI SPECIE (Umano)
+• Resourceful – 1 uso Ispirazione Eroica
+• Skillful – competenza in 1 abilità
+• Versatile – un talento (Lucky)
+
+TALENTI
+• Lucky – BonusComp. usi ispirazione
+• Tough – +2 pf max per livello`,
+    f_prof_lang:
+`ADDESTRAMENTO
+• Armature: Leggere, Medie, Scudi
+• Armi: Armi semplici
+• Strumenti: Kit Carpentiere, Kit Erborista
+
+LINGUAGGI
+• Elfico, Nanico`,
+    f_spells:
+`TRUCCHETTI
+Guida · Randello Incantato · Artificio Druidico · Produrre Fiamma · Morsa di Gelo
+
+LIV. 1
+Trova famiglio · Dardo Tracciante · Parola Guaritrice · Cura Ferite · Lama di ghiaccio · Individuazione del Magico · Luminescenza
+
+LIV. 2
+Raggio Lunare · Riscaldare metallo`
+  },
+  abils:{ ab_for:'10', ab_des:'14', ab_cos:'14', ab_int:'12', ab_sag:'19', ab_car:'8' },
+  slots:[
+    {max:4,used:0},{max:3,used:0},{max:0,used:0},{max:0,used:0},
+    {max:0,used:0},{max:0,used:0},{max:0,used:0},{max:0,used:0},{max:0,used:0}
+  ],
+  resources:[
+    {name:'Wild Shape',max:2,used:0},
+    {name:'Star Map',max:1,used:0},
+    {name:'Ispirazione Eroica',max:1,used:0},
+    {name:'Lucky (dadi fortuna)',max:3,used:0}
+  ],
+  weapons:[
+    {name:'Falcetto', atk:'+5', dmg:'1d4+2', notes:''},
+    {name:'Randello', atk:'+3', dmg:'1d6', notes:'Incantato +7 / 1d10+4'},
+    {name:'Colpo senza armi', atk:'+5', dmg:'1d6+2', notes:'Azione bonus dopo randello'}
+  ],
+  conditions:[],
+  items:[
+    {name:'Bastone (Focus)', qty:'1'},
+    {name:'Zaino da esploratore', qty:'1'},
+    {name:'Kit da erboristeria', qty:'1'},
+    {name:'Falce', qty:'1'},
+    {name:'Attrezzi da falegname', qty:'1'},
+    {name:'Kit da guaritore', qty:'1'},
+    {name:'Pentola di ferro', qty:'1'},
+    {name:'Pala', qty:'1'},
+    {name:'Abiti da viaggiatore', qty:'1'},
+    {name:'Borsa Magica', qty:'1'},
+    {name:'Sfera con PDF', qty:'1'}
+  ],
+  panels:{}
+};
+
+// =====================================================================
+//  PERSISTENZA — IndexedDB (salvataggio automatico, multi-personaggio)
+// =====================================================================
+const DB_NAME='dnd-schede', STORE='personaggi';
+let db=null, activeId=null, saveTimer=null;
+
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open(DB_NAME,1);
+    req.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE,{keyPath:'id'});
+    };
+    req.onsuccess=e=>res(e.target.result);
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+function txStore(mode){ return db.transaction(STORE,mode).objectStore(STORE); }
+function dbGetAll(){ return new Promise((res,rej)=>{ const r=txStore('readonly').getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function dbGet(id){ return new Promise((res,rej)=>{ const r=txStore('readonly').get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function dbPut(rec){ return new Promise((res,rej)=>{ const r=txStore('readwrite').put(rec); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+function dbDel(id){ return new Promise((res,rej)=>{ const r=txStore('readwrite').delete(id); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+
+const newId=()=>'pg_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const LAST_KEY='dnd-ultimo-attivo';
+
+// --- salvataggio automatico (debounce) ---
+function markDirty(){
+  const s=document.getElementById('savestate');
+  s.textContent='salvo…'; s.classList.add('saving');
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveNow,600);
+}
+async function saveNow(){
+  if(!activeId||!db) return;
+  const data=collect();
+  const name=document.getElementById('f_nome').value||'Senza nome';
+  await dbPut({id:activeId, name, data, updated:Date.now()});
+  const s=document.getElementById('savestate');
+  s.textContent='salvato ✓'; s.classList.remove('saving');
+  refreshCharList();
+}
+
+// --- selettore personaggi ---
+async function refreshCharList(){
+  const list=(await dbGetAll()).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const sel=document.getElementById('charsel');
+  sel.innerHTML='';
+  list.forEach(rec=>{
+    const o=document.createElement('option');
+    o.value=rec.id; o.textContent=rec.name||'Senza nome';
+    if(rec.id===activeId) o.selected=true;
+    sel.appendChild(o);
+  });
+}
+async function loadChar(id){
+  const rec=await dbGet(id);
+  if(!rec) return;
+  activeId=id; localStorage.setItem(LAST_KEY,id);
+  suppressDirty=true;
+  apply(rec.data);
+  suppressDirty=false;
+  document.getElementById('savestate').textContent='salvato ✓';
+  refreshCharList();
+}
+async function switchChar(id){ if(!db)return; await saveNow(); await loadChar(id); }
+async function newChar(){
+  if(!db){ toast('Attendi il caricamento…'); return; }
+  await saveNow();
+  const id=newId();
+  await dbPut({id, name:'Nuovo personaggio', data:emptyData(), updated:Date.now()});
+  await loadChar(id);
+  document.getElementById('f_nome').focus();
+}
+async function duplicateChar(){
+  if(!db){ toast('Attendi il caricamento…'); return; }
+  await saveNow();
+  const data=collect();
+  const id=newId();
+  const name=(document.getElementById('f_nome').value||'Personaggio')+' (copia)';
+  data.fields.f_nome=name;
+  await dbPut({id, name, data, updated:Date.now()});
+  await loadChar(id);
+}
+async function deleteChar(){
+  if(!db||!activeId) return;
+  const all=await dbGetAll();
+  if(all.length<=1){ toast('Deve restare almeno un personaggio'); return; }
+  const rec=await dbGet(activeId);
+  if(!confirm('Eliminare "'+(rec.name||'questo personaggio')+'"? Non si può annullare.')) return;
+  await dbDel(activeId);
+  const rest=await dbGetAll();
+  activeId=null;
+  await loadChar(rest[0].id);
+  toast('Personaggio eliminato');
+}
+
+// dati di una scheda vuota (usa i default degli input azzerando i testi)
+function emptyData(){
+  return {_v:1, fields:{f_nome:'Nuovo personaggio', f_ca:'10', hp_cur:'0', hp_max:'0', hp_temp:'0'},
+    abils:{ab_for:'10',ab_des:'10',ab_cos:'10',ab_int:'10',ab_sag:'10',ab_car:'10'},
+    slots:Array.from({length:9},()=>({max:0,used:0})),
+    resources:[], conditions:[], items:[], weapons:[], panels:{}};
+}
+
+// import: crea un NUOVO personaggio invece di sovrascrivere
+async function importAsNewChar(data){
+  const id=newId();
+  const name=(data.fields&&data.fields.f_nome)||'Importato';
+  await dbPut({id, name, data, updated:Date.now()});
+  await loadChar(id);
+}
+
+// --- aggancio autosave a ogni modifica ---
+let suppressDirty=false;
+function onAnyChange(){ if(!suppressDirty) markDirty(); }
+document.addEventListener('input', onAnyChange, true);
+document.addEventListener('change', onAnyChange, true);
+// i pulsanti che modificano dati via JS (pip slot/risorse, +/- pf, add/remove riga)
+// passano dagli input o rigenerano il DOM; per sicurezza salviamo anche al click sui pannelli dati
+['slots','resources','weapons','items','conditions'].forEach(idc=>{
+  const el=document.getElementById(idc);
+  if(el) el.addEventListener('click',()=>{ if(!suppressDirty) markDirty(); });
+});
+// salva prima di chiudere la scheda
+window.addEventListener('beforeunload', ()=>{ if(activeId&&db){ try{ navigator.storage; }catch(e){} } });
+
+// --- avvio ---
+(async function init(){
+  try{
+    db=await openDB();
+  }catch(e){
+    toast('IndexedDB non disponibile: uso solo export/import');
+    suppressDirty=true; apply(MAGNUS); suppressDirty=false;
+    return;
+  }
+  const all=await dbGetAll();
+  if(all.length===0){
+    // primo avvio assoluto: inserisco Magnus come esempio
+    const id=newId();
+    await dbPut({id, name:MAGNUS.fields.f_nome, data:MAGNUS, updated:Date.now()});
+    await loadChar(id);
+  }else{
+    const last=localStorage.getItem(LAST_KEY);
+    const pick=(last&&all.some(r=>r.id===last))?last:all[0].id;
+    await loadChar(pick);
+  }
+})();
+</script>
+</body>
+</html>
