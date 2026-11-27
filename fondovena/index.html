@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scheda di Fondovena</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#38324a">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fondovena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -109,6 +117,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
   <button data-a="nuovo">＋ Nuovo</button>
   <button data-a="duplica">Duplica</button>
   <button data-a="elimina" id="delBtn">Elimina</button>
+  <button data-a="installa" id="instBtn" hidden>Installa</button>
   <button data-a="pdf">Scarica PDF</button>
   <button data-a="esporta">Esporta</button>
   <button data-a="importa">Importa</button>
@@ -263,6 +272,14 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
 
 
 <div class="toast" id="toast" role="status"></div>
+
+<div class="modal" id="info" role="dialog" aria-modal="true" aria-labelledby="iTitle">
+  <div class="card">
+    <h2 id="iTitle">Installa la scheda</h2>
+    <p id="iText"></p>
+    <div class="row"><button class="pri" data-a="chiudiInfo">Ho capito</button></div>
+  </div>
+</div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="card">
@@ -446,6 +463,8 @@ document.addEventListener("click",e=>{
    delete b.dataset.sure;b.textContent="Elimina";const id=c.id;delete store.chars[id];cloudDel(id);
    const ids=Object.keys(store.chars);if(!ids.length){const n=fresh();store.chars[n.id]=n;ids.push(n.id)}store.cur=ids[0];persist();render();toast("Scheda eliminata");break}
  case"pdf":exportPdf(b);break;
+ case"installa":install();break;
+ case"chiudiInfo":$("#info").classList.remove("open");break;
  case"esporta":openModal("exp");break;
  case"importa":openModal("imp");break;
  case"chiudi":$("#modal").classList.remove("open");break;
@@ -457,7 +476,7 @@ function longRest(c){c.pf.cur=+c.pf.max||0;c.pf.temp=0;c.dv.usati=Math.max(0,c.d
 $("#pick").addEventListener("change",e=>{store.cur=e.target.value;persist();render()});
 document.addEventListener("keydown",e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.shiftKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('[data-a="undo"]').click()}
- if(e.key==="Escape")$("#modal").classList.remove("open");
+ if(e.key==="Escape"){$("#modal").classList.remove("open");$("#info").classList.remove("open")}
 });
 
 
@@ -584,6 +603,23 @@ async function cloudDel(id){if(!cloud)return;try{await cloud.doc(id).delete()}ca
  const inCloud=new Set(snap.docs.map(d=>d.id));for(const k in store.chars)if(k!==probe.id&&(!inCloud.has(k)))cloudQueue(k);
  if(changed){persist();render()}status();
 }catch(e){cloud=null;status()}})();
+
+/* ---------- installazione come app ---------- */
+const mm=q=>{try{return window.matchMedia?matchMedia(q).matches:false}catch(e){return false}};
+const standalone=()=>mm("(display-mode: standalone)")||mm("(display-mode: fullscreen)")||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let promptEv=null;
+if(!standalone()&&location.protocol==="https:"&&/github\.io$/.test(location.hostname))$("#instBtn").hidden=false;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptEv=e;$("#instBtn").hidden=false});
+addEventListener("appinstalled",()=>{$("#instBtn").hidden=true;toast("Scheda installata")});
+async function install(){
+ if(promptEv){promptEv.prompt();const r=await promptEv.userChoice;promptEv=null;if(r.outcome==="accepted")$("#instBtn").hidden=true;return}
+ $("#iText").textContent=ios
+  ?"Su iPhone e iPad: apri questa pagina con Safari, tocca il pulsante Condividi (il quadrato con la freccia), poi \"Aggiungi alla schermata Home\". L'icona si apre a tutto schermo, senza la barra del browser."
+  :"Apri il menu del browser (i tre puntini) e scegli \"Installa app\" o \"Aggiungi a schermata Home\". L'icona si apre a tutto schermo, senza la barra del browser.";
+ $("#info").classList.add("open");
+}
+if("serviceWorker" in navigator&&location.protocol==="https:"){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
 
 persist();render();
 }
