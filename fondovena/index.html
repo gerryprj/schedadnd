@@ -142,7 +142,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
       <button data-a="pfDmg">Danno</button><button data-a="pfHeal">Cura</button>
     </div>
     <div class="grid3">
-      <label>PF massimi<input data-k="pf.max" type="number" inputmode="numeric"></label>
+      <label>Dado vita<select data-k="dv.dado"><option value="d6">d6</option><option value="d8">d8</option><option value="d10">d10</option><option value="d12">d12</option></select></label>
       <label>PF temporanei<input data-k="pf.temp" type="number" inputmode="numeric"></label>
       <label>Classe armatura<input data-k="ca" type="number" inputmode="numeric"></label>
     </div>
@@ -153,9 +153,9 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     </div>
     <div class="grid3">
       <label>Velocità<input data-k="vel"></label>
-      <label>Dado vita<input data-k="dv.dado" placeholder="d8"></label>
-      <label>Dadi vita totali<input data-k="dv.tot" type="number" inputmode="numeric"></label>
+      <label>Ritocco PF max<input data-k="pfX" type="number" inputmode="numeric" placeholder="0"></label>
     </div>
+    <p class="hint">I PF massimi si calcolano da livello, dado vita e Costituzione: il dado pieno al 1° livello, poi la media per ogni livello in più. Quando salgono, salgono anche quelli attuali. Il ritocco serve per talenti o PF tirati.</p>
     <div class="cap"><span>Dadi vita usati</span></div>
     <div class="pips" id="dvPips"></div>
     <div class="cap"><span>Tiri contro la morte: successi · fallimenti</span></div>
@@ -181,7 +181,6 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     <h2>Strumenti</h2>
     <div class="list" id="strumenti"></div>
     <div class="row"><button data-a="add" data-l="strumenti">＋ Strumento</button></div>
-    <datalist id="dlStr"></datalist>
   </section>
 
   <section class="card">
@@ -290,17 +289,21 @@ const mod=s=>Math.floor(((+s||10)-10)/2);
 const sg=n=>(n>=0?"+":"")+n;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 
+function recalcPf(c,shift){const die=parseInt(String(c.dv.dado).replace(/\D/g,""),10)||8;const L=clamp(+c.livello||1,1,20);const con=mod(c.car.cos);
+ const nv=Math.max(1,die+con+(L-1)*(Math.floor(die/2)+1+con)+(+c.pfX||0));const old=+c.pf.max||0;c.pf.max=nv;c.dv.tot=L;c.dv.usati=Math.min(c.dv.usati,L);
+ c.pf.cur=shift?clamp((+c.pf.cur||0)+(nv-old),0,nv):Math.min(+c.pf.cur||0,nv);if(!shift&&c.pf.cur===old&&old!==nv)c.pf.cur=nv}
 function blank(){return{v:1,id:uid(),nome:"",classe:"",livello:1,sottoclasse:"",specie:"",background:"",motivo:"",
  car:{for:10,des:10,cos:10,int:10,sag:10,car:10},ts:{},abil:{},pf:{cur:10,max:10,temp:0},ca:10,vel:"9 m",
  dv:{tot:1,usati:0,dado:"d8"},morte:{s:0,f:0},celle:{cmax:5,c:5,dmax:3},strumenti:[],risorse:[],
- slot:Array.from({length:9},()=>({max:0,u:0})),incCar:"",incCdX:0,incAttX:0,attacchi:[],gettoni:0,oggetti:[],cond:[],esaur:0,
+ slot:Array.from({length:9},()=>({max:0,u:0})),pfX:0,incCar:"",incCdX:0,incAttX:0,attacchi:[],gettoni:0,oggetti:[],cond:[],esaur:0,
  tratti:"",note:"",log:[],upd:Date.now()}}
-function fix(c){const b=blank();for(const k in b)if(c[k]===undefined)c[k]=b[k];for(const k of["car","pf","dv","morte","celle"])c[k]={...b[k],...c[k]};c.attacchi=c.attacchi.map(a=>a.car!==undefined?a:{nome:a.nome||"",car:"for",comp:true,dado:a.danno||"",tipo:"",xTiro:0,xDanni:0,modDanni:true});return c}
+function fresh(){const c=blank();recalcPf(c,false);c.pf.cur=c.pf.max;return c}
+function fix(c){const b=blank();for(const k in b)if(c[k]===undefined)c[k]=b[k];for(const k of["car","pf","dv","morte","celle"])c[k]={...b[k],...c[k]};if(!["d6","d8","d10","d12"].includes(c.dv.dado))c.dv.dado="d8";recalcPf(c,false);c.attacchi=c.attacchi.map(a=>a.car!==undefined?a:{nome:a.nome||"",car:"for",comp:true,dado:a.danno||"",tipo:"",xTiro:0,xDanni:0,modDanni:true});return c}
 
 let store={chars:{},cur:null};
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.chars)store=r}catch(e){}
 for(const id in store.chars)fix(store.chars[id]);
-if(!store.chars[store.cur]){const ids=Object.keys(store.chars);if(ids.length)store.cur=ids[0];else{const c=blank();store.chars[c.id]=c;store.cur=c.id}}
+if(!store.chars[store.cur]){const ids=Object.keys(store.chars);if(ids.length)store.cur=ids[0];else{const c=fresh();store.chars[c.id]=c;store.cur=c.id}}
 const S=()=>store.chars[store.cur];
 const undo={};
 let localOk=true,cloud=null;
@@ -347,9 +350,8 @@ function render(){
  const dvt=clamp(+c.dv.tot||0,0,20);$("#dvPips").innerHTML=pips("dv.usati",dvt,c.dv.usati,"","Dado vita");
  $("#msPips").innerHTML=pips("morte.s",3,c.morte.s,"","Successo");$("#mfPips").innerHTML=pips("morte.f",3,c.morte.f,"bad","Fallimento");
  const ce=c.celle;$("#belt").innerHTML=vials("celle.c",ce.cmax,ce.c);$("#cTxt").textContent=`${ce.c} / ${ce.cmax}`;
- $("#dlStr").innerHTML=STR.map(s=>`<option value="${esc(s)}">`).join("");
  $("#strumenti").innerHTML=c.strumenti.length?c.strumenti.map((s,i)=>`<div class="item">
-   <input list="dlStr" value="${esc(s.nome)}" data-l="strumenti" data-i="${i}" data-f="nome" placeholder="Strumento" aria-label="Strumento">
+   <input value="${esc(s.nome)}" data-l="strumenti" data-i="${i}" data-f="nome" placeholder="Strumento" aria-label="Strumento">
    <button class="pri" data-a="usaStr" data-i="${i}">Usa · 1 cella</button><button class="x" data-a="del" data-l="strumenti" data-i="${i}" aria-label="Togli">✕</button>
    <div class="sub"><input value="${esc(s.note)}" data-l="strumenti" data-i="${i}" data-f="note" placeholder="Effetto o note" aria-label="Note"></div></div>`).join(""):`<p class="empty">Nessuno strumento. Aggiungi quelli che porti in spedizione.</p>`;
  $("#risorse").innerHTML=c.risorse.length?c.risorse.map((r,i)=>`<div class="item">
@@ -390,11 +392,11 @@ function render(){
 }
 
 /* ---------- typing ---------- */
-const NUM=new Set(["livello","pf.max","pf.temp","ca","dv.tot","celle.cmax","celle.dmax","max","incCdX","incAttX"]);
+const NUM=new Set(["livello","pf.temp","ca","pfX","celle.cmax","celle.dmax","max","incCdX","incAttX"]);
 document.addEventListener("input",e=>{
  const el=e.target,c=S();
  if(el.dataset.k){const k=el.dataset.k;let v=el.value;if(NUM.has(k)||k.startsWith("car."))v=v===""?0:+v;setP(c,k,v);
-  if(k==="pf.max")c.pf.cur=Math.min(c.pf.cur,+v||0);
+  if(k==="livello"||k==="car.cos"||k==="dv.dado"||k==="pfX")recalcPf(c,true);
   if(k==="celle.cmax"){c.celle.cmax=clamp(+v||0,0,12);c.celle.c=Math.min(c.celle.c,c.celle.cmax)}
   if(k==="celle.dmax")c.celle.dmax=clamp(+v||0,0,99);
   save();renderLight();}
@@ -437,11 +439,11 @@ document.addEventListener("click",e=>{
  case"breve":commit("Riposo breve",()=>c.risorse.forEach(r=>{if(r.rip==="breve")r.u=0}));toast("Riposo breve: risorse brevi recuperate");break;
  case"lungo":commit("Riposo lungo in città",()=>longRest(c));toast("Riposo lungo fatto");break;
  case"sotto":{if(c.celle.c<2)return toast("Servono 2 celle in cintura per la sentinella");commit("Riposo lungo sotto terra: −2 celle",()=>{spendCells(2);longRest(c)});toast("Riposo sotto terra: −2 celle");break}
- case"nuovo":{const n=blank();store.chars[n.id]=n;store.cur=n.id;persist();render();$('[data-k="nome"]').focus();break}
+ case"nuovo":{const n=fresh();store.chars[n.id]=n;store.cur=n.id;persist();render();$('[data-k="nome"]').focus();break}
  case"duplica":{const n=fix(JSON.parse(JSON.stringify(c)));n.id=uid();n.nome=(c.nome||"Senza nome")+" (copia)";n.log=[];store.chars[n.id]=n;store.cur=n.id;save();render();toast("Copia creata");break}
  case"elimina":{if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Sicuro? Tocca ancora";setTimeout(()=>{delete b.dataset.sure;b.textContent="Elimina"},3500);return}
    delete b.dataset.sure;b.textContent="Elimina";const id=c.id;delete store.chars[id];cloudDel(id);
-   const ids=Object.keys(store.chars);if(!ids.length){const n=blank();store.chars[n.id]=n;ids.push(n.id)}store.cur=ids[0];persist();render();toast("Scheda eliminata");break}
+   const ids=Object.keys(store.chars);if(!ids.length){const n=fresh();store.chars[n.id]=n;ids.push(n.id)}store.cur=ids[0];persist();render();toast("Scheda eliminata");break}
  case"esporta":openModal("exp");break;
  case"importa":openModal("imp");break;
  case"chiudi":$("#modal").classList.remove("open");break;
