@@ -11,7 +11,7 @@
    IDEA: la cintura del minatore: fiale di Ichor che si accendono e si spengono con un tocco.
    PICTURE: le fiale delle celle e i punti ferita in alto, grandi; tutto il resto è il libretto sotto.
    COLOUR and TYPE: bianco (o nero-viola di notte), banda ardesia-viola, rosso Ichor come unico accento; Big Shoulders per numeri e titoli, Barlow per il testo.
-   LAYOUT: barra personaggio in alto, due riquadri grandi (PF, celle), poi schede in colonne; barra dei riposi fissa in basso. */
+   LAYOUT: barra personaggio e riposi in alto (non fissa), due riquadri grandi (PF, celle), poi schede in colonne. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#16131b);--panel:light-dark(#f4f2f6,#211d28);--line:light-dark(#d9d4e0,#3a3445);
 --ink:light-dark(#1d1a22,#efeaf4);--mute:light-dark(#625b6e,#a79fb4);
@@ -19,7 +19,7 @@
 --ichor:light-dark(#b3122e,#ff4d5e);--ichor2:light-dark(#e2384f,#ff8a95);--ok:light-dark(#2e6b4f,#7fd1a8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.num{font-family:"Big Shoulders Display",Impact,sans-serif;letter-spacing:.01em}
 h2{font-size:22px;font-weight:800;margin:0 0 10px;line-height:1.1}
 input,select,textarea,button{font:inherit;color:inherit}
@@ -89,9 +89,9 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
 .log{list-style:none;margin:0;padding:0;font-size:14px;max-height:260px;overflow:auto}
 .log li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
 .log time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--band);color:var(--bandink);padding:10px max(4vw,14px);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;z-index:5}
+.bar{background:color-mix(in srgb,var(--band) 82%,var(--bg));color:var(--bandink);padding:8px max(4vw,14px);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;border-top:1px solid #ffffff25}
 .bar button{background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
-.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.show{opacity:1}
 .modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
 .modal.open{display:flex}
@@ -113,6 +113,12 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
   <button data-a="importa">Importa</button>
   <div class="status" id="status" aria-live="polite">—</div>
 </header>
+<nav class="bar" aria-label="Azioni rapide">
+  <button data-a="undo">↶ Annulla</button>
+  <button data-a="breve">Riposo breve</button>
+  <button data-a="lungo">Riposo lungo in città</button>
+  <button data-a="sotto">Riposo lungo sotto terra (−2 celle)</button>
+</nav>
 
 <main>
   <section class="card wide">
@@ -123,7 +129,6 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
       <label>Sottoclasse<input data-k="sottoclasse"></label>
       <label>Specie<input data-k="specie"></label>
       <label>Background<input data-k="background"></label>
-      <label>Perché sei a Fondovena<input data-k="motivo" placeholder="Il tuo vincolo"></label>
     </div>
   </section>
 
@@ -161,18 +166,15 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     <h2>Celle d'Ichor</h2>
     <div class="cap"><span>In cintura</span><b id="cTxt"></b></div>
     <div class="belt" id="belt"></div>
-    <div class="cap"><span>Di dotazione · si restituiscono a fine spedizione</span><b id="dTxt"></b></div>
-    <div class="belt" id="dot"></div>
     <div class="row" style="margin-top:14px">
       <button class="pri" data-a="cella">Usa una cella</button>
-      <button data-a="travasa">Dotazione → cintura</button>
-      <button data-a="ricarica">Ricarica tutte</button>
+      <button data-a="ricarica">Ricarica la cintura</button>
     </div>
     <div class="grid3">
       <label>Posti in cintura<input data-k="celle.cmax" type="number" min="0" max="12" inputmode="numeric"></label>
-      <label>Celle di dotazione<input data-k="celle.dmax" type="number" min="0" max="12" inputmode="numeric"></label>
+      <label>Celle di dotazione<input data-k="celle.dmax" type="number" min="0" max="99" inputmode="numeric"></label>
     </div>
-    <p class="hint">Tocca una fiala per svuotarla o riempirla. Ogni uso di uno strumento costa una cella: prima dalla cintura, poi dalla dotazione.</p>
+    <p class="hint">Tocca una fiala per svuotarla o riempirla. Ogni uso di uno strumento costa una cella dalla cintura. Le celle di dotazione sono solo da ricordare: si restituiscono a fine spedizione.</p>
   </section>
 
   <section class="card">
@@ -215,6 +217,10 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
       <div class="stat"><label>CD</label><span class="num" id="incCd">—</span></div>
       <div class="stat"><label>Attacco</label><span class="num" id="incAtt">—</span></div>
     </div>
+    <div class="grid3">
+      <label>Ritocco CD<input data-k="incCdX" type="number" inputmode="numeric" placeholder="0"></label>
+      <label>Ritocco attacco<input data-k="incAttX" type="number" inputmode="numeric" placeholder="0"></label>
+    </div>
     <div class="list" id="slot" style="margin-top:12px"></div>
     <p class="hint">Scrivi quanti slot hai per livello; poi tocca per segnarli usati.</p>
   </section>
@@ -223,6 +229,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     <h2>Armi e attacchi</h2>
     <div class="list" id="attacchi"></div>
     <div class="row"><button data-a="add" data-l="attacchi">＋ Attacco</button></div>
+    <p class="hint">Scegli la caratteristica: tiro e danni si calcolano da soli. Nei ritocchi metti i bonus in più, per esempio un'arma +1.</p>
   </section>
 
   <section class="card">
@@ -238,6 +245,11 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
   </section>
 
   <section class="card">
+    <h2>Perché sei a Fondovena</h2>
+    <textarea data-k="motivo" placeholder="Il tuo vincolo: cosa ti ha portato in città e cosa ti tiene qui." style="min-height:80px"></textarea>
+  </section>
+
+  <section class="card">
     <h2>Note della sessione</h2>
     <textarea data-k="note" placeholder="Nomi, indizi, debiti, promesse…"></textarea>
   </section>
@@ -248,12 +260,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
   </section>
 </main>
 
-<nav class="bar" aria-label="Azioni rapide">
-  <button data-a="undo">↶ Annulla</button>
-  <button data-a="breve">Riposo breve</button>
-  <button data-a="lungo">Riposo lungo in città</button>
-  <button data-a="sotto">Riposo lungo sotto terra (−2 celle)</button>
-</nav>
+
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -285,10 +292,10 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 
 function blank(){return{v:1,id:uid(),nome:"",classe:"",livello:1,sottoclasse:"",specie:"",background:"",motivo:"",
  car:{for:10,des:10,cos:10,int:10,sag:10,car:10},ts:{},abil:{},pf:{cur:10,max:10,temp:0},ca:10,vel:"9 m",
- dv:{tot:1,usati:0,dado:"d8"},morte:{s:0,f:0},celle:{cmax:5,c:5,dmax:3,d:3},strumenti:[],risorse:[],
- slot:Array.from({length:9},()=>({max:0,u:0})),incCar:"",attacchi:[],gettoni:0,oggetti:[],cond:[],esaur:0,
+ dv:{tot:1,usati:0,dado:"d8"},morte:{s:0,f:0},celle:{cmax:5,c:5,dmax:3},strumenti:[],risorse:[],
+ slot:Array.from({length:9},()=>({max:0,u:0})),incCar:"",incCdX:0,incAttX:0,attacchi:[],gettoni:0,oggetti:[],cond:[],esaur:0,
  tratti:"",note:"",log:[],upd:Date.now()}}
-function fix(c){const b=blank();for(const k in b)if(c[k]===undefined)c[k]=b[k];for(const k of["car","pf","dv","morte","celle"])c[k]={...b[k],...c[k]};return c}
+function fix(c){const b=blank();for(const k in b)if(c[k]===undefined)c[k]=b[k];for(const k of["car","pf","dv","morte","celle"])c[k]={...b[k],...c[k]};c.attacchi=c.attacchi.map(a=>a.car!==undefined?a:{nome:a.nome||"",car:"for",comp:true,dado:a.danno||"",tipo:"",xTiro:0,xDanni:0,modDanni:true});return c}
 
 let store={chars:{},cur:null};
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.chars)store=r}catch(e){}
@@ -318,12 +325,12 @@ function commit(msg,fn){
  fn(c);if(msg)log(msg);save();render();
 }
 
-function spendCells(n){
- const c=S().celle;let need=n,fromC=0,fromD=0;
- const tot=c.c+c.d;if(tot<n)return null;
- fromC=Math.min(c.c,need);c.c-=fromC;need-=fromC;fromD=need;c.d-=fromD;
- return fromD?` (${fromD} dalla dotazione)`:"";
-}
+function spendCells(n){const c=S().celle;if(c.c<n)return false;c.c-=n;return true}
+function atkMod(a,c){return a.car==="inc"?(c.incCar?mod(c.car[c.incCar]):0):a.car?mod(c.car[a.car]):0}
+function atkText(a,c){const m=atkMod(a,c),pb=comp(c);const tiro=m+(a.comp?pb:0)+(+a.xTiro||0);
+ const dm=(a.modDanni?m:0)+(+a.xDanni||0);const dado=(a.dado||"").trim();
+ const dan=dado?dado+(dm?(dm>0?"+":"−")+Math.abs(dm):""):(dm?String(dm):"—");
+ return`Tiro ${sg(tiro)} · Danni ${dan}${a.tipo?" "+a.tipo:""}`}
 
 /* ---------- render ---------- */
 function pips(path,n,filled,cls="",lbl=""){let h="";for(let i=0;i<n;i++)h+=`<button class="pip ${cls}${i<filled?" on":""}" data-a="pip" data-p="${path}" data-max="${n}" data-lbl="${esc(lbl)}" aria-label="${esc(lbl)} ${i+1}" aria-pressed="${i<filled}"></button>`;return h}
@@ -339,8 +346,7 @@ function render(){
  const perc=mod(c.car.sag)+pb*(c.abil["Percezione"]||0);$("#pp").textContent=10+perc;
  const dvt=clamp(+c.dv.tot||0,0,20);$("#dvPips").innerHTML=pips("dv.usati",dvt,c.dv.usati,"","Dado vita");
  $("#msPips").innerHTML=pips("morte.s",3,c.morte.s,"","Successo");$("#mfPips").innerHTML=pips("morte.f",3,c.morte.f,"bad","Fallimento");
- const ce=c.celle;$("#belt").innerHTML=vials("celle.c",ce.cmax,ce.c);$("#dot").innerHTML=vials("celle.d",ce.dmax,ce.d,1);
- $("#cTxt").textContent=`${ce.c} / ${ce.cmax}`;$("#dTxt").textContent=`${ce.d} / ${ce.dmax}`;
+ const ce=c.celle;$("#belt").innerHTML=vials("celle.c",ce.cmax,ce.c);$("#cTxt").textContent=`${ce.c} / ${ce.cmax}`;
  $("#dlStr").innerHTML=STR.map(s=>`<option value="${esc(s)}">`).join("");
  $("#strumenti").innerHTML=c.strumenti.length?c.strumenti.map((s,i)=>`<div class="item">
    <input list="dlStr" value="${esc(s.nome)}" data-l="strumenti" data-i="${i}" data-f="nome" placeholder="Strumento" aria-label="Strumento">
@@ -362,30 +368,43 @@ function render(){
  else carsBox.innerHTML=CAR.map(([k,n])=>`<div class="stat"><small>${n}</small><input type="number" inputmode="numeric" value="${esc(c.car[k])}" data-k="car.${k}" aria-label="${n}"><span class="num" style="font-size:22px">${sg(mod(c.car[k]))}</span>
    <button class="ts${c.ts[k]?" on":""}" data-a="ts" data-c="${k}">TS ${sg(mod(c.car[k])+(c.ts[k]?pb:0))}</button></div>`).join("");
  $("#abil").innerHTML=SKILLS.map(([n,k])=>{const p=c.abil[n]||0;return`<div class="sk"><button class="p${p}" data-a="sk" data-n="${esc(n)}" aria-label="${esc(n)}: ${["nessuna","competente","maestria"][p]}">${["","C","M"][p]}</button><span>${esc(n)} <small style="color:var(--mute)">${k}</small></span><span class="v">${sg(mod(c.car[k])+pb*p)}</span></div>`}).join("");
- const ic=c.incCar;$("#incCd").textContent=ic?8+pb+mod(c.car[ic]):"—";$("#incAtt").textContent=ic?sg(pb+mod(c.car[ic])):"—";
+ const ic=c.incCar;$("#incCd").textContent=ic?8+pb+mod(c.car[ic])+(+c.incCdX||0):"—";$("#incAtt").textContent=ic?sg(pb+mod(c.car[ic])+(+c.incAttX||0)):"—";
  $("#slot").innerHTML=c.slot.map((s,i)=>`<div class="item" style="grid-template-columns:auto 76px minmax(0,1fr)"><b>${i+1}°</b>
    <input class="small" type="number" min="0" max="9" inputmode="numeric" value="${esc(s.max)}" data-l="slot" data-i="${i}" data-f="max" aria-label="Slot di livello ${i+1}">
    <div class="pips">${pips(`slot.${i}.u`,clamp(+s.max||0,0,9),s.u,"",`Slot ${i+1}°`)}</div></div>`).filter((h,i)=>i===0||c.slot[i].max>0||c.slot[i-1].max>0).join("");
+ const AC=[["for","Forza"],["des","Destrezza"],["inc","Incantesimo"],["","Nessuna"]];
  $("#attacchi").innerHTML=c.attacchi.length?c.attacchi.map((a,i)=>`<div class="item">
-   <input value="${esc(a.nome)}" data-l="attacchi" data-i="${i}" data-f="nome" placeholder="Arma o attacco" aria-label="Attacco">
-   <input class="small" value="${esc(a.bonus)}" data-l="attacchi" data-i="${i}" data-f="bonus" placeholder="+5" aria-label="Bonus">
+   <input value="${esc(a.nome)}" data-l="attacchi" data-i="${i}" data-f="nome" placeholder="Arma o incantesimo" aria-label="Attacco">
+   <select data-l="attacchi" data-i="${i}" data-f="car" style="width:auto" aria-label="Caratteristica">${AC.map(([k,n])=>`<option value="${k}"${a.car===k?" selected":""}>${n}</option>`).join("")}</select>
    <button class="x" data-a="del" data-l="attacchi" data-i="${i}" aria-label="Togli">✕</button>
-   <div class="sub"><input value="${esc(a.danno)}" data-l="attacchi" data-i="${i}" data-f="danno" placeholder="Danno, es. 1d8+3 perforanti" aria-label="Danno"></div></div>`).join(""):`<p class="empty">Nessun attacco.</p>`;
+   <div class="sub"><b class="res" style="font-size:17px">${esc(atkText(a,c))}</b></div>
+   <div class="sub"><input class="small" value="${esc(a.dado)}" data-l="attacchi" data-i="${i}" data-f="dado" placeholder="1d8" aria-label="Dado danni" style="width:90px">
+   <input value="${esc(a.tipo)}" data-l="attacchi" data-i="${i}" data-f="tipo" placeholder="tipo, es. perforanti" aria-label="Tipo di danno" style="flex:1;width:auto">
+   <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" style="width:22px;min-height:22px" data-l="attacchi" data-i="${i}" data-f="comp"${a.comp?" checked":""}>competente</label>
+   <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" style="width:22px;min-height:22px" data-l="attacchi" data-i="${i}" data-f="modDanni"${a.modDanni?" checked":""}>mod. ai danni</label></div>
+   <div class="sub"><label style="flex:1">Ritocco tiro<input type="number" inputmode="numeric" value="${esc(a.xTiro||"")}" placeholder="0" data-l="attacchi" data-i="${i}" data-f="xTiro"></label>
+   <label style="flex:1">Ritocco danni<input type="number" inputmode="numeric" value="${esc(a.xDanni||"")}" placeholder="0" data-l="attacchi" data-i="${i}" data-f="xDanni"></label></div></div>`).join(""):`<p class="empty">Nessun attacco.</p>`;
  $("#cond").innerHTML=COND.map(n=>`<button class="chip${c.cond.includes(n)?" on":""}" data-a="cond" data-n="${esc(n)}" aria-pressed="${c.cond.includes(n)}">${n}</button>`).join("");
  $("#esPips").innerHTML=pips("esaur",6,c.esaur,"bad","Indebolimento");
  $("#log").innerHTML=c.log.length?c.log.map(l=>`<li><time>${new Date(l.t).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</time><span>${esc(l.m)}</span></li>`).join(""):`<li><span class="empty">Qui compaiono celle usate, riposi e spese.</span></li>`;
 }
 
 /* ---------- typing ---------- */
-const NUM=new Set(["livello","pf.max","pf.temp","ca","dv.tot","celle.cmax","celle.dmax","max"]);
+const NUM=new Set(["livello","pf.max","pf.temp","ca","dv.tot","celle.cmax","celle.dmax","max","incCdX","incAttX"]);
 document.addEventListener("input",e=>{
  const el=e.target,c=S();
  if(el.dataset.k){const k=el.dataset.k;let v=el.value;if(NUM.has(k)||k.startsWith("car."))v=v===""?0:+v;setP(c,k,v);
   if(k==="pf.max")c.pf.cur=Math.min(c.pf.cur,+v||0);
   if(k==="celle.cmax"){c.celle.cmax=clamp(+v||0,0,12);c.celle.c=Math.min(c.celle.c,c.celle.cmax)}
-  if(k==="celle.dmax"){c.celle.dmax=clamp(+v||0,0,12);c.celle.d=Math.min(c.celle.d,c.celle.dmax)}
+  if(k==="celle.dmax")c.celle.dmax=clamp(+v||0,0,99);
   save();renderLight();}
- else if(el.dataset.l){const it=c[el.dataset.l][+el.dataset.i];const f=el.dataset.f;it[f]=f==="max"?(+el.value||0):el.value;if(f==="max")it.u=Math.min(it.u||0,it.max);save();if(el.tagName==="SELECT")render()}
+ else if(el.dataset.l){const it=c[el.dataset.l][+el.dataset.i];const f=el.dataset.f;
+  it[f]=el.type==="checkbox"?el.checked:(f==="max"||f==="xTiro"||f==="xDanni")?(+el.value||0):el.value;
+  if(f==="max")it.u=Math.min(it.u||0,it.max);
+  if(el.dataset.l==="attacchi"&&f==="car"&&el.value==="inc")it.modDanni=false;
+  if(el.dataset.l==="attacchi"&&f==="car"&&(el.value==="for"||el.value==="des"))it.modDanni=true;
+  save();if(el.tagName==="SELECT"||el.type==="checkbox")render();
+  else if(el.dataset.l==="attacchi"){const r=el.closest(".item")?.querySelector(".res");if(r)r.textContent=atkText(it,c)}}
 });
 document.addEventListener("change",e=>{if(e.target.dataset.l||e.target.dataset.k)render()});
 function renderLight(){const a=document.activeElement;render();if(a&&a.isConnected===false){}}
@@ -396,17 +415,16 @@ document.addEventListener("click",e=>{
  const amt=sel=>Math.abs(parseInt($(sel).value,10)||0);
  switch(a){
  case"pip":{const p=d.p,cur=+getP(c,p)||0,on=b.classList.contains("on");const nv=clamp(cur+(on?-1:1),0,+d.max);
-   let m="";if(p==="celle.c"||p==="celle.d")m=on?`Cella usata (${p==="celle.c"?"cintura":"dotazione"})`:"Cella ricaricata";
+   let m="";if(p==="celle.c")m=on?"Cella usata":"Cella ricaricata";
    else if(p.startsWith("risorse")||p.startsWith("slot"))m=`${d.lbl}: ${on?"recuperato":"usato"} (${nv}/${d.max})`;
    commit(m,()=>setP(c,p,nv));break}
- case"pf":{const v=+d.v;commit("",()=>{c.pf.cur=clamp(c.pf.cur+v,0,+c.pf.max||0)});break}
+ case"pf":{const v=+d.v;commit("",()=>{if(v<0){let n=-v;const t=Math.min(+c.pf.temp||0,n);c.pf.temp=(+c.pf.temp||0)-t;n-=t;c.pf.cur=Math.max(0,c.pf.cur-n)}else c.pf.cur=Math.min(+c.pf.max||0,c.pf.cur+v)});break}
  case"pfDmg":{let n=amt("#pfAmt");if(!n)return toast("Scrivi quanti danni");commit(`Subiti ${n} danni`,()=>{const t=Math.min(+c.pf.temp||0,n);c.pf.temp=(+c.pf.temp||0)-t;n-=t;c.pf.cur=Math.max(0,c.pf.cur-n)});$("#pfAmt").value="";break}
  case"pfHeal":{const n=amt("#pfAmt");if(!n)return toast("Scrivi quanti PF recuperi");commit(`Curati ${n} PF`,()=>{c.pf.cur=Math.min(+c.pf.max||0,c.pf.cur+n);if(c.pf.cur>0)c.morte={s:0,f:0}});$("#pfAmt").value="";break}
- case"cella":{if(c.celle.c+c.celle.d<1)return toast("Nessuna cella piena");commit("",()=>{const r=spendCells(1);log("Cella usata"+r)});break}
- case"travasa":{const ce=c.celle;if(!ce.d)return toast("Dotazione vuota");if(ce.c>=ce.cmax)return toast("Cintura già piena");commit("Una cella dalla dotazione alla cintura",()=>{ce.d--;ce.c++});break}
- case"ricarica":commit("Celle ricaricate",()=>{c.celle.c=c.celle.cmax;c.celle.d=c.celle.dmax});break;
- case"usaStr":{const s=c.strumenti[+d.i];if(c.celle.c+c.celle.d<1)return toast("Nessuna cella per lo strumento");commit("",()=>{const r=spendCells(1);log(`${s.nome||"Strumento"}: −1 cella${r}`)});toast(`${s.nome||"Strumento"}: −1 cella`);break}
- case"add":{const l=d.l;commit("",()=>c[l].push(l==="risorse"?{nome:"",max:1,u:0,rip:"lungo"}:l==="oggetti"?{nome:"",qta:1}:l==="attacchi"?{nome:"",bonus:"",danno:""}:{nome:"",note:""}));
+ case"cella":{if(c.celle.c<1)return toast("Cintura vuota");commit("Cella usata",()=>spendCells(1));break}
+ case"ricarica":commit("Cintura ricaricata",()=>{c.celle.c=c.celle.cmax});break;
+ case"usaStr":{const s=c.strumenti[+d.i];if(c.celle.c<1)return toast("Cintura vuota: nessuna cella per lo strumento");commit(`${s.nome||"Strumento"}: −1 cella`,()=>spendCells(1));toast(`${s.nome||"Strumento"}: −1 cella`);break}
+ case"add":{const l=d.l;commit("",()=>c[l].push(l==="risorse"?{nome:"",max:1,u:0,rip:"lungo"}:l==="oggetti"?{nome:"",qta:1}:l==="attacchi"?{nome:"",car:"for",comp:true,dado:"",tipo:"",xTiro:0,xDanni:0,modDanni:true}:{nome:"",note:""}));
    const box=$("#"+l);box.lastElementChild?.querySelector("input")?.focus();break}
  case"del":commit("",()=>c[d.l].splice(+d.i,1));break;
  case"qta":commit("",()=>{const o=c.oggetti[+d.i];o.qta=Math.max(0,(+o.qta||0)+(+d.v))});break;
@@ -418,7 +436,7 @@ document.addEventListener("click",e=>{
  case"undo":{const st=undo[c.id];if(!st||!st.length)return toast("Niente da annullare");store.chars[c.id]=fix(JSON.parse(st.pop()));save();render();toast("Annullato");break}
  case"breve":commit("Riposo breve",()=>c.risorse.forEach(r=>{if(r.rip==="breve")r.u=0}));toast("Riposo breve: risorse brevi recuperate");break;
  case"lungo":commit("Riposo lungo in città",()=>longRest(c));toast("Riposo lungo fatto");break;
- case"sotto":{if(c.celle.c+c.celle.d<2)return toast("Servono 2 celle per la sentinella");commit("",()=>{const r=spendCells(2);longRest(c);log("Riposo lungo sotto terra: −2 celle"+r)});toast("Riposo sotto terra: −2 celle");break}
+ case"sotto":{if(c.celle.c<2)return toast("Servono 2 celle in cintura per la sentinella");commit("Riposo lungo sotto terra: −2 celle",()=>{spendCells(2);longRest(c)});toast("Riposo sotto terra: −2 celle");break}
  case"nuovo":{const n=blank();store.chars[n.id]=n;store.cur=n.id;persist();render();$('[data-k="nome"]').focus();break}
  case"duplica":{const n=fix(JSON.parse(JSON.stringify(c)));n.id=uid();n.nome=(c.nome||"Senza nome")+" (copia)";n.log=[];store.chars[n.id]=n;store.cur=n.id;save();render();toast("Copia creata");break}
  case"elimina":{if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Sicuro? Tocca ancora";setTimeout(()=>{delete b.dataset.sure;b.textContent="Elimina"},3500);return}
