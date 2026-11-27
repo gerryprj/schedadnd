@@ -19,7 +19,7 @@
    IDEA: la cintura del minatore: fiale di Ichor che si accendono e si spengono con un tocco.
    PICTURE: le fiale delle celle e i punti ferita in alto, grandi; tutto il resto è il libretto sotto.
    COLOUR and TYPE: bianco (o nero-viola di notte), banda ardesia-viola, rosso Ichor come unico accento; Big Shoulders per numeri e titoli, Barlow per il testo.
-   LAYOUT: barra personaggio e riposi in alto (non fissa), due riquadri grandi (PF, celle), poi schede in colonne. */
+   LAYOUT: barra in alto con personaggio, annulla, menu riposi e menu ☰ (non fissa), due riquadri grandi (PF, celle), poi schede in colonne. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#16131b);--panel:light-dark(#f4f2f6,#211d28);--line:light-dark(#d9d4e0,#3a3445);
 --ink:light-dark(#1d1a22,#efeaf4);--mute:light-dark(#625b6e,#a79fb4);
@@ -46,7 +46,16 @@ label>input,label>select{margin-top:3px;color:var(--ink)}
 .top select{width:auto;min-width:180px;background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
 .top select option{color:#1d1a22}
 .top button{background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
-.status{font-size:13px;opacity:.85;width:100%;text-align:right}
+.dd{position:relative}
+.burger{font-size:20px;min-width:44px;padding:0}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004;padding:6px;width:240px;display:grid;gap:2px}
+.menu[hidden]{display:none}
+.menu.small{width:250px}
+.top .menu button{background:transparent;border:0;color:var(--ink);text-align:left;width:100%;border-radius:8px;font-weight:500}
+.top .menu button:hover{background:var(--panel)}
+.menu small{color:var(--mute);margin-left:4px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px;width:auto}
+.menu .status{font-size:12px;color:var(--mute);text-align:left;padding:4px 10px 6px;opacity:1}
 main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .wide{grid-column:1/-1}
@@ -97,8 +106,6 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
 .log{list-style:none;margin:0;padding:0;font-size:14px;max-height:260px;overflow:auto}
 .log li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
 .log time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bar{background:color-mix(in srgb,var(--band) 82%,var(--bg));color:var(--bandink);padding:8px max(4vw,14px);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;border-top:1px solid #ffffff25}
-.bar button{background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.show{opacity:1}
 .modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
@@ -114,21 +121,31 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
 <header class="top">
   <h1>Fondovena · Scheda</h1>
   <select id="pick" aria-label="Personaggio"></select>
-  <button data-a="nuovo">＋ Nuovo</button>
-  <button data-a="duplica">Duplica</button>
-  <button data-a="elimina" id="delBtn">Elimina</button>
-  <button data-a="installa" id="instBtn" hidden>Installa</button>
-  <button data-a="pdf">Scarica PDF</button>
-  <button data-a="esporta">Esporta</button>
-  <button data-a="importa">Importa</button>
-  <div class="status" id="status" aria-live="polite">—</div>
+  <button data-a="undo" aria-label="Annulla l'ultima azione">↶ Annulla</button>
+  <div class="dd">
+    <button class="ddBtn" data-a="menu" data-m="mRip" aria-expanded="false" aria-controls="mRip">Riposi ▾</button>
+    <div class="menu small" id="mRip" hidden>
+      <button data-a="breve">Riposo breve</button>
+      <button data-a="lungo">Riposo lungo in città</button>
+      <button data-a="sotto">Riposo lungo sotto terra <small>−2 celle</small></button>
+    </div>
+  </div>
+  <div class="dd">
+    <button class="ddBtn burger" data-a="menu" data-m="mMain" aria-expanded="false" aria-controls="mMain" aria-label="Menu">☰</button>
+    <div class="menu" id="mMain" hidden>
+      <button data-a="nuovo">＋ Nuovo personaggio</button>
+      <button data-a="duplica">Duplica</button>
+      <button data-a="elimina" id="delBtn">Elimina</button>
+      <hr>
+      <button data-a="pdf">Scarica PDF</button>
+      <button data-a="esporta">Esporta</button>
+      <button data-a="importa">Importa</button>
+      <button data-a="installa" id="instBtn" hidden>Installa come app</button>
+      <hr>
+      <div class="status" id="status" aria-live="polite">—</div>
+    </div>
+  </div>
 </header>
-<nav class="bar" aria-label="Azioni rapide">
-  <button data-a="undo">↶ Annulla</button>
-  <button data-a="breve">Riposo breve</button>
-  <button data-a="lungo">Riposo lungo in città</button>
-  <button data-a="sotto">Riposo lungo sotto terra (−2 celle)</button>
-</nav>
 
 <main>
   <section class="card wide">
@@ -431,7 +448,10 @@ function renderLight(){const a=document.activeElement;render();if(a&&a.isConnect
 
 /* ---------- clicks ---------- */
 document.addEventListener("click",e=>{
- const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,c=S(),d=b.dataset;
+ const b=e.target.closest("[data-a]");
+ if(!b||b.dataset.a!=="menu")document.querySelectorAll(".menu").forEach(m=>{if(!(b&&b.dataset.a==="elimina"&&!b.dataset.sure&&m.contains(b))){m.hidden=true;m.previousElementSibling.setAttribute("aria-expanded","false")}});
+ if(!b)return;const a=b.dataset.a,c=S(),d=b.dataset;
+ if(a==="menu"){const m=$("#"+d.m),open=m.hidden;document.querySelectorAll(".menu").forEach(x=>{x.hidden=true;x.previousElementSibling.setAttribute("aria-expanded","false")});m.hidden=!open;b.setAttribute("aria-expanded",String(open));return}
  const amt=sel=>Math.abs(parseInt($(sel).value,10)||0);
  switch(a){
  case"pip":{const p=d.p,cur=+getP(c,p)||0,on=b.classList.contains("on");const nv=clamp(cur+(on?-1:1),0,+d.max);
@@ -476,7 +496,7 @@ function longRest(c){c.pf.cur=+c.pf.max||0;c.pf.temp=0;c.dv.usati=Math.max(0,c.d
 $("#pick").addEventListener("change",e=>{store.cur=e.target.value;persist();render()});
 document.addEventListener("keydown",e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.shiftKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('[data-a="undo"]').click()}
- if(e.key==="Escape"){$("#modal").classList.remove("open");$("#info").classList.remove("open")}
+ if(e.key==="Escape"){$("#modal").classList.remove("open");$("#info").classList.remove("open");document.querySelectorAll(".menu").forEach(m=>m.hidden=true)}
 });
 
 
