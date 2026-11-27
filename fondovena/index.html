@@ -41,12 +41,14 @@ button.ghost{background:transparent}
 button.x{min-width:42px;padding:0;color:var(--mute)}
 label{display:block;font-size:13px;color:var(--mute);font-weight:500}
 label>input,label>select{margin-top:3px;color:var(--ink)}
-.top{background:var(--band);color:var(--bandink);padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.top{position:relative;background:var(--band);color:var(--bandink);padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .top h1{font-size:30px;margin:0 auto 0 0;line-height:1}
 .top select{width:auto;min-width:180px;background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
 .top select option{color:#1d1a22}
 .top button{background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
 .dd{position:relative}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.burger-dd{margin-left:auto}
 .burger{font-size:20px;min-width:44px;padding:0}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004;padding:6px;width:240px;display:grid;gap:2px}
 .menu[hidden]{display:none}
@@ -114,12 +116,13 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
 .modal textarea{min-height:200px;font-family:ui-monospace,monospace;font-size:13px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 @media(prefers-reduced-motion:reduce){.vial,.toast{transition:none}}
-@media(max-width:600px){.top h1{font-size:24px;width:100%}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.top h1{font-size:24px;flex:1}.tools{order:3;width:100%;flex-wrap:nowrap;gap:8px}.tools button{padding:6px 10px}.tools select{flex:1}.burger-dd{order:2}.dd{position:static}.menu,.menu.small{left:12px;right:12px;width:auto;top:calc(100% - 4px)}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header class="top">
   <h1>Fondovena · Scheda</h1>
+  <div class="tools">
   <select id="pick" aria-label="Personaggio"></select>
   <button data-a="undo" aria-label="Annulla l'ultima azione">↶ Annulla</button>
   <div class="dd">
@@ -130,7 +133,8 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
       <button data-a="sotto">Riposo lungo sotto terra <small>−2 celle</small></button>
     </div>
   </div>
-  <div class="dd">
+  </div>
+  <div class="dd burger-dd">
     <button class="ddBtn burger" data-a="menu" data-m="mMain" aria-expanded="false" aria-controls="mMain" aria-label="Menu">☰</button>
     <div class="menu" id="mMain" hidden>
       <button data-a="nuovo">＋ Nuovo personaggio</button>
