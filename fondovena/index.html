@@ -109,6 +109,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
   <button data-a="nuovo">＋ Nuovo</button>
   <button data-a="duplica">Duplica</button>
   <button data-a="elimina" id="delBtn">Elimina</button>
+  <button data-a="pdf">Scarica PDF</button>
   <button data-a="esporta">Esporta</button>
   <button data-a="importa">Importa</button>
   <div class="status" id="status" aria-live="polite">—</div>
@@ -444,6 +445,7 @@ document.addEventListener("click",e=>{
  case"elimina":{if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Sicuro? Tocca ancora";setTimeout(()=>{delete b.dataset.sure;b.textContent="Elimina"},3500);return}
    delete b.dataset.sure;b.textContent="Elimina";const id=c.id;delete store.chars[id];cloudDel(id);
    const ids=Object.keys(store.chars);if(!ids.length){const n=fresh();store.chars[n.id]=n;ids.push(n.id)}store.cur=ids[0];persist();render();toast("Scheda eliminata");break}
+ case"pdf":exportPdf(b);break;
  case"esporta":openModal("exp");break;
  case"importa":openModal("imp");break;
  case"chiudi":$("#modal").classList.remove("open");break;
@@ -457,6 +459,94 @@ document.addEventListener("keydown",e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.shiftKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('[data-a="undo"]').click()}
  if(e.key==="Escape")$("#modal").classList.remove("open");
 });
+
+
+/* ---------- PDF A4 bianco e nero ---------- */
+function atkParts(a,c){const m=atkMod(a,c),pb=comp(c);const tiro=m+(a.comp?pb:0)+(+a.xTiro||0);
+ const dm=(a.modDanni?m:0)+(+a.xDanni||0);const dado=(a.dado||"").trim();
+ const dan=dado?dado+(dm?(dm>0?"+":"-")+Math.abs(dm):""):(dm?String(dm):"");
+ return{tiro:sg(tiro),dan:(dan+(a.tipo?" "+a.tipo:"")).trim()}}
+function loadJs(src){return new Promise((ok,ko)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+async function exportPdf(btn){
+ const old=btn.textContent;btn.textContent="Preparo il PDF…";btn.disabled=true;
+ try{
+ if(!window.jspdf)await loadJs("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+ const c=S(),pb=comp(c),doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+ const T=s=>String(s??"").replace(/[−–—]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,"...").replace(/·/g,"-").replace(/[^\x00-\xFF]/g,"");
+ doc.setDrawColor(0);doc.setTextColor(0);doc.setLineWidth(.3);
+ const F=(sz,b)=>{doc.setFontSize(sz);doc.setFont("helvetica",b?"bold":"normal")};
+ const txt=(s,x,y,o)=>doc.text(T(s),x,y,o);
+ const fit=(s,w)=>{const l=doc.splitTextToSize(T(s),w);return l[0]||""};
+ const box=(x,y,w,h,lab,val,vs=12)=>{doc.roundedRect(x,y,w,h,1.2,1.2);F(6.5);txt(lab,x+1.6,y+3.4);if(val!==undefined&&val!==""){F(vs,true);doc.text(fit(val,w-3),x+w/2,y+h-(h>14?4:2.6),{align:"center"})}};
+ const circ=(x,y,on,r=1.5)=>{on?doc.circle(x,y,r,"FD"):doc.circle(x,y,r,"S")};
+ const pips=(x,y,n,on,step=4.2)=>{for(let i=0;i<n;i++)circ(x+i*step,y,i<on);return x+n*step};
+ const head=(x,y,w,t)=>{F(9,true);txt(t,x,y);doc.setLineWidth(.2);doc.line(x,y+1.3,x+w,y+1.3);doc.setLineWidth(.3)};
+ doc.setFillColor(0);
+
+ /* pagina 1 */
+ F(20,true);txt(c.nome||" ",10,18);doc.line(10,20,86,20);F(6.5);txt("Nome del personaggio",10,23.3);
+ const hb=[["Classe e livello",(c.classe||"")+(c.classe?" ":"")+(c.livello||1)],["Sottoclasse",c.sottoclasse],["Specie",c.specie],["Background",c.background]];
+ hb.forEach(([l,v],i)=>box(90+i*27.75,8,26.5,14,l,v,8.5));
+ const r2=[["Classe armatura",c.ca],["Iniziativa",sg(mod(c.car.des))],["Velocità",c.vel],["Bonus di competenza",sg(pb)],["Percezione passiva",10+mod(c.car.sag)+pb*(c.abil["Percezione"]||0)]];
+ r2.forEach(([l,v],i)=>box(10+i*38.4,27,36.4,16,l,String(v??""),14));
+ // caratteristiche
+ CAR.forEach(([k,n],i)=>{const y=48+i*25;doc.roundedRect(10,y,28,22,1.5,1.5);F(6.5);doc.text(T(n),24,y+3.6,{align:"center"});
+  F(17,true);doc.text(sg(mod(c.car[k])),24,y+13,{align:"center"});doc.roundedRect(17,y+15.2,14,5,2.5,2.5);F(8.5);doc.text(String(c.car[k]),24,y+18.9,{align:"center"})});
+ // tiri salvezza e abilità
+ const prof=(x,y,p)=>{circ(x,y,p>0,1.3);if(p===2)doc.circle(x,y,2.1,"S")};
+ head(42,51,62,"Tiri salvezza");
+ CAR.forEach(([k,n],i)=>{const y=56.5+i*4.9;prof(44,y-1,c.ts[k]?1:0);F(8.5,true);txt(sg(mod(c.car[k])+(c.ts[k]?pb:0)),48,y);F(8.5);txt(n,56,y)});
+ head(42,89,62,"Abilità");
+ SKILLS.forEach(([n,k],i)=>{const p=c.abil[n]||0,y=94.5+i*5.05;prof(44,y-1,p);F(8.5,true);txt(sg(mod(c.car[k])+pb*p),48,y);F(8.5);txt(n,56,y);F(6.5);txt(k[0].toUpperCase()+k.slice(1),102,y,{align:"right"})});
+ F(6.5);txt("Pieno: competente · con anello: maestria",42,186);
+ // colonna destra
+ const X=108,W=92;
+ doc.roundedRect(X,48,W,34,1.5,1.5);F(6.5);txt("Punti ferita massimi",X+2,52);F(11,true);txt(String(c.pf.max),X+W-3,52.3,{align:"right"});
+ doc.line(X+2,54,X+W-2,54);F(6.5);txt("Punti ferita attuali",X+2,57.5);F(24,true);doc.text(String(c.pf.cur),X+W/2,71,{align:"center"});
+ doc.line(X+2,74,X+W-2,74);F(6.5);txt("Punti ferita temporanei",X+2,78.5);F(11,true);txt(+c.pf.temp?String(c.pf.temp):"",X+W-3,79,{align:"right"});
+ doc.roundedRect(X,85,44,22,1.5,1.5);F(6.5);txt("Dadi vita",X+2,89);F(11,true);txt(`${c.dv.tot}${c.dv.dado}`,X+2,95.5);F(6.5);txt("Usati",X+2,99.5);
+ pips(X+3,103,clamp(+c.dv.tot||0,0,10),c.dv.usati,3.9);
+ doc.roundedRect(X+48,85,44,22,1.5,1.5);F(6.5);txt("Tiri contro la morte",X+50,89);F(7.5);txt("Successi",X+50,95);pips(X+70,94,3,c.morte.s);txt("Fallimenti",X+50,102);pips(X+70,101,3,c.morte.f);
+ doc.roundedRect(X,110,W,24,1.5,1.5);F(6.5);txt("Celle d'Ichor in cintura",X+2,114);
+ let ex=pips(X+4,120,c.celle.cmax,c.celle.c,6.4);F(8.5);txt(`${c.celle.c} / ${c.celle.cmax}`,Math.min(ex+1,X+W-14),121);
+ doc.line(X+2,125,X+W-2,125);F(8.5);txt(`Celle di dotazione: ${c.celle.dmax}  (da restituire a fine spedizione)`,X+2,130.5);
+ doc.roundedRect(X,137,W,15,1.5,1.5);F(6.5);txt("Gettoni",X+2,141);F(16,true);txt(String(c.gettoni||0),X+W/2,149.5,{align:"center"});
+ doc.roundedRect(X,155,W,41,1.5,1.5);F(6.5);txt("Condizioni",X+2,159);F(8.5);
+ const cl=doc.splitTextToSize(T(c.cond.join(", ")),W-4);doc.text(cl.slice(0,4),X+2,164.5);
+ F(6.5);txt("Indebolimento",X+2,190);pips(X+24,189.3,6,c.esaur);
+ // attacchi
+ head(10,203,190,"Armi e attacchi");F(6.5);txt("Nome",12,208);txt("Tiro",112,208);txt("Danni e tipo",130,208);
+ const rows=Math.max(8,c.attacchi.length);let y=208;
+ for(let i=0;i<rows&&y<284;i++){y+=7;doc.setLineWidth(.15);doc.line(10,y+1.6,200,y+1.6);doc.setLineWidth(.3);const a=c.attacchi[i];
+  if(a){const p=atkParts(a,c);F(9,true);txt(fit(a.nome,96),12,y);F(9);txt(p.tiro,112,y);txt(fit(p.dan,68),130,y)}}
+
+ /* pagina 2 */
+ doc.addPage();y=14;
+ const need=h=>{if(y+h>287){doc.addPage();y=14}};
+ const lines=(n,w=190,x=10)=>{doc.setLineWidth(.15);for(let i=0;i<n;i++){y+=6.5;need(0);doc.line(x,y,x+w,y)}doc.setLineWidth(.3);y+=2};
+ const para=(s,empty=4)=>{F(9);const l=doc.splitTextToSize(T(s),190);if(!s||!l.length){lines(empty);return}for(const ln of l){need(5);y+=4.6;txt(ln,10,y)}y+=4};
+ const sec=t=>{need(16);y+=4;head(10,y,190,t);y+=3};
+ sec("Strumenti  (1 cella per uso)");
+ if(c.strumenti.length){for(const s of c.strumenti){need(6);y+=5.5;F(9,true);txt(fit(s.nome||"Strumento",60),10,y);F(9);if(s.note)txt(fit(s.note,128),72,y)}y+=4}else lines(4);
+ sec("Risorse a consumo");
+ if(c.risorse.length){for(const r of c.risorse){need(6);y+=5.5;F(9,true);txt(fit(r.nome||"Risorsa",70),10,y);const ex=pips(84,y-1.2,clamp(+r.max||0,0,20),r.u);F(7.5);txt(RIP[r.rip]||"",Math.max(ex+2,150),y)}y+=4}else lines(3);
+ sec("Incantesimi");
+ const ic=c.incCar;F(9);y+=5.5;
+ txt(`Caratteristica: ${ic?CAR.find(x=>x[0]===ic)[1]:"-"}`,10,y);txt(`CD: ${ic?8+pb+mod(c.car[ic])+(+c.incCdX||0):"-"}`,80,y);txt(`Attacco: ${ic?sg(pb+mod(c.car[ic])+(+c.incAttX||0)):"-"}`,120,y);
+ const sl=c.slot.map((s,i)=>[i,s]).filter(([,s])=>+s.max>0);
+ if(sl.length){for(const [i,s] of sl){need(6);y+=5.8;F(9,true);txt(`${i+1}° livello`,10,y);pips(32,y-1.2,clamp(+s.max,0,9),s.u)}}
+ y+=4;F(6.5);txt("Incantesimi preparati",10,y+2);y+=2;lines(5);
+ sec("Inventario");
+ if(c.oggetti.length){c.oggetti.forEach((o,i)=>{const col=i%2,x=10+col*96;if(!col){need(6);y+=5.5}F(9);txt(fit(o.nome||"Oggetto",80),x,y);F(9,true);txt("x"+(+o.qta||0),x+90,y,{align:"right"})});y+=4}else lines(4);
+ sec("Privilegi, tratti, competenze");para(c.tratti,6);
+ sec("Perché sei a Fondovena");para(c.motivo,3);
+ sec("Note");para(c.note,8);
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);F(7);txt(`Fondovena · ${c.nome||"scheda"} · pagina ${i} di ${n}`,105,292,{align:"center"})}
+ const name=(T(c.nome).replace(/[^\w\- ]+/g,"").trim()||"scheda")+" - Fondovena.pdf";
+ doc.save(name);toast("PDF pronto");
+ }catch(e){toast("Non riesco a creare il PDF: controlla la connessione")}
+ finally{btn.textContent=old;btn.disabled=false}
+}
 
 /* ---------- export / import ---------- */
 let mode="";
