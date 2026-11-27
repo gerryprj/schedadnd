@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scheda di Fondovena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un registro di miniera, asciutto e pratico, da usare al tavolo col telefono in mano.
+   IDEA: la cintura del minatore: fiale di Ichor che si accendono e si spengono con un tocco.
+   PICTURE: le fiale delle celle e i punti ferita in alto, grandi; tutto il resto è il libretto sotto.
+   COLOUR and TYPE: bianco (o nero-viola di notte), banda ardesia-viola, rosso Ichor come unico accento; Big Shoulders per numeri e titoli, Barlow per il testo.
+   LAYOUT: barra personaggio in alto, due riquadri grandi (PF, celle), poi schede in colonne; barra dei riposi fissa in basso. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16131b);--panel:light-dark(#f4f2f6,#211d28);--line:light-dark(#d9d4e0,#3a3445);
+--ink:light-dark(#1d1a22,#efeaf4);--mute:light-dark(#625b6e,#a79fb4);
+--band:light-dark(#38324a,#2a2438);--bandink:#f3eff8;
+--ichor:light-dark(#b3122e,#ff4d5e);--ichor2:light-dark(#e2384f,#ff8a95);--ok:light-dark(#2e6b4f,#7fd1a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,.num{font-family:"Big Shoulders Display",Impact,sans-serif;letter-spacing:.01em}
+h2{font-size:22px;font-weight:800;margin:0 0 10px;line-height:1.1}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;width:100%;min-height:42px}
+textarea{min-height:110px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--ichor2);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:42px;padding:6px 12px;font-weight:600}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--ichor);border-color:var(--ichor);color:#fff}
+button.ghost{background:transparent}
+button.x{min-width:42px;padding:0;color:var(--mute)}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+label>input,label>select{margin-top:3px;color:var(--ink)}
+.top{background:var(--band);color:var(--bandink);padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.top h1{font-size:30px;margin:0 auto 0 0;line-height:1}
+.top select{width:auto;min-width:180px;background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
+.top select option{color:#1d1a22}
+.top button{background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
+.status{font-size:13px;opacity:.85;width:100%;text-align:right}
+main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.wide{grid-column:1/-1}
+.id{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.id .name{grid-column:1/-1}
+.id .name input{font-family:"Big Shoulders Display",sans-serif;font-size:34px;font-weight:800;min-height:56px}
+.hp{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.hp .num{font-size:clamp(56px,12vw,84px);font-weight:800;line-height:.9;color:var(--ichor)}
+.hp .of{font-size:28px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row,.row+.grid3,.grid3+.row{margin-top:10px}
+.grid3{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center}
+.stat .num{font-size:30px;font-weight:800;line-height:1.1;display:block}
+.stat input{text-align:center;font-family:"Big Shoulders Display",sans-serif;font-size:26px;font-weight:800;border:0;padding:0;min-height:36px;background:transparent}
+.pips{display:flex;flex-wrap:wrap;gap:6px}
+.pip{width:36px;height:36px;min-height:36px;border-radius:50%;padding:0;border:2px solid var(--mute);background:transparent}
+.pip.on{background:var(--ink);border-color:var(--ink)}
+.pip.bad.on{background:var(--ichor);border-color:var(--ichor)}
+.belt{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.vial{width:42px;height:72px;border-radius:12px 12px 16px 16px;border:2px solid var(--mute);background:transparent;padding:0;position:relative;transition:background .25s,box-shadow .25s}
+.vial::before{content:"";position:absolute;left:30%;right:30%;top:-7px;height:6px;border-radius:3px 3px 0 0;background:var(--mute)}
+.vial.on{border-color:var(--ichor);background:linear-gradient(180deg,var(--ichor2),var(--ichor) 70%);box-shadow:0 0 14px color-mix(in srgb,var(--ichor) 55%,transparent)}
+.vial.res{width:34px;height:58px}
+.cap{font-size:13px;color:var(--mute);margin:12px 0 6px;display:flex;justify-content:space-between;gap:8px}
+.cap b{color:var(--ink);font-weight:600}
+.list{display:grid;gap:8px}
+.item{display:grid;gap:6px;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.item .sub{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.item input.small{width:76px}
+.empty{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.abil{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 14px;margin-top:12px}
+.sk{display:flex;align-items:center;gap:8px;min-height:40px}
+.sk button{width:36px;min-height:32px;height:32px;padding:0;font-size:13px}
+.sk button.p1{background:var(--ink);color:var(--bg)}
+.sk button.p2{background:var(--ichor);color:#fff;border-color:var(--ichor)}
+.sk .v{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.cars .stat small{display:block;font-size:12px;color:var(--mute)}
+.cars .ts{font-size:12px;min-height:30px;padding:2px 6px;margin-top:4px;width:100%}
+.cars .ts.on{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:20px;min-height:36px;font-weight:500}
+.chip.on{background:var(--ichor);border-color:var(--ichor);color:#fff}
+.coins{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.coins .num{font-size:52px;font-weight:800;line-height:1}
+.coins input{width:110px}
+.log{list-style:none;margin:0;padding:0;font-size:14px;max-height:260px;overflow:auto}
+.log li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.log time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--band);color:var(--bandink);padding:10px max(4vw,14px);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;z-index:5}
+.bar button{background:#ffffff14;border-color:#ffffff40;color:var(--bandink)}
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal.open{display:flex}
+.modal .card{width:min(560px,100%);background:var(--bg)}
+.modal textarea{min-height:200px;font-family:ui-monospace,monospace;font-size:13px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){.vial,.toast{transition:none}}
+@media(max-width:600px){.top h1{font-size:24px;width:100%}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Fondovena · Scheda</h1>
+  <select id="pick" aria-label="Personaggio"></select>
+  <button data-a="nuovo">＋ Nuovo</button>
+  <button data-a="duplica">Duplica</button>
+  <button data-a="elimina" id="delBtn">Elimina</button>
+  <button data-a="esporta">Esporta</button>
+  <button data-a="importa">Importa</button>
+  <div class="status" id="status" aria-live="polite">—</div>
+</header>
+
+<main>
+  <section class="card wide">
+    <div class="id">
+      <label class="name">Nome<input data-k="nome" placeholder="Nome del personaggio"></label>
+      <label>Classe<input data-k="classe"></label>
+      <label>Livello<input data-k="livello" type="number" min="1" max="20" inputmode="numeric"></label>
+      <label>Sottoclasse<input data-k="sottoclasse"></label>
+      <label>Specie<input data-k="specie"></label>
+      <label>Background<input data-k="background"></label>
+      <label>Perché sei a Fondovena<input data-k="motivo" placeholder="Il tuo vincolo"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Punti ferita</h2>
+    <div class="hp"><span class="num" id="pfCur">0</span><span class="of">/ <span id="pfMax">0</span></span><span class="of" id="pfTmp"></span></div>
+    <div class="row">
+      <button data-a="pf" data-v="-5">−5</button><button data-a="pf" data-v="-1">−1</button>
+      <button data-a="pf" data-v="1">+1</button><button data-a="pf" data-v="5">+5</button>
+      <input id="pfAmt" type="number" inputmode="numeric" placeholder="n" style="width:72px" aria-label="Quantità">
+      <button data-a="pfDmg">Danno</button><button data-a="pfHeal">Cura</button>
+    </div>
+    <div class="grid3">
+      <label>PF massimi<input data-k="pf.max" type="number" inputmode="numeric"></label>
+      <label>PF temporanei<input data-k="pf.temp" type="number" inputmode="numeric"></label>
+      <label>Classe armatura<input data-k="ca" type="number" inputmode="numeric"></label>
+    </div>
+    <div class="grid3">
+      <div class="stat"><label>Iniziativa</label><span class="num" id="iniz">+0</span></div>
+      <div class="stat"><label>Perc. passiva</label><span class="num" id="pp">10</span></div>
+      <div class="stat"><label>Competenza</label><span class="num" id="compV">+2</span></div>
+    </div>
+    <div class="grid3">
+      <label>Velocità<input data-k="vel"></label>
+      <label>Dado vita<input data-k="dv.dado" placeholder="d8"></label>
+      <label>Dadi vita totali<input data-k="dv.tot" type="number" inputmode="numeric"></label>
+    </div>
+    <div class="cap"><span>Dadi vita usati</span></div>
+    <div class="pips" id="dvPips"></div>
+    <div class="cap"><span>Tiri contro la morte: successi · fallimenti</span></div>
+    <div class="row"><div class="pips" id="msPips"></div><span style="width:14px"></span><div class="pips" id="mfPips"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>Celle d'Ichor</h2>
+    <div class="cap"><span>In cintura</span><b id="cTxt"></b></div>
+    <div class="belt" id="belt"></div>
+    <div class="cap"><span>Di dotazione · si restituiscono a fine spedizione</span><b id="dTxt"></b></div>
+    <div class="belt" id="dot"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="pri" data-a="cella">Usa una cella</button>
+      <button data-a="travasa">Dotazione → cintura</button>
+      <button data-a="ricarica">Ricarica tutte</button>
+    </div>
+    <div class="grid3">
+      <label>Posti in cintura<input data-k="celle.cmax" type="number" min="0" max="12" inputmode="numeric"></label>
+      <label>Celle di dotazione<input data-k="celle.dmax" type="number" min="0" max="12" inputmode="numeric"></label>
+    </div>
+    <p class="hint">Tocca una fiala per svuotarla o riempirla. Ogni uso di uno strumento costa una cella: prima dalla cintura, poi dalla dotazione.</p>
+  </section>
+
+  <section class="card">
+    <h2>Strumenti</h2>
+    <div class="list" id="strumenti"></div>
+    <div class="row"><button data-a="add" data-l="strumenti">＋ Strumento</button></div>
+    <datalist id="dlStr"></datalist>
+  </section>
+
+  <section class="card">
+    <h2>Risorse a consumo</h2>
+    <div class="list" id="risorse"></div>
+    <div class="row"><button data-a="add" data-l="risorse">＋ Risorsa</button></div>
+    <p class="hint">Privilegi, cariche, pozioni, artefatti: imposta gli usi e scegli con quale riposo tornano.</p>
+  </section>
+
+  <section class="card">
+    <h2>Gettoni</h2>
+    <div class="coins"><span class="num" id="getV">0</span>
+      <button data-a="get" data-v="-20">−20</button><button data-a="get" data-v="-5">−5</button><button data-a="get" data-v="-1">−1</button>
+      <button data-a="get" data-v="1">+1</button><button data-a="get" data-v="5">+5</button><button data-a="get" data-v="20">+20</button>
+    </div>
+    <div class="row"><input id="getAmt" type="number" inputmode="numeric" placeholder="importo" style="width:110px" aria-label="Importo"><button data-a="getSpend">Spendi</button><button data-a="getGain">Incassa</button></div>
+    <h2 style="margin-top:18px">Inventario</h2>
+    <div class="list" id="oggetti"></div>
+    <div class="row"><button data-a="add" data-l="oggetti">＋ Oggetto</button></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Caratteristiche e abilità</h2>
+    <div class="cars" id="cars"></div>
+    <div class="abil" id="abil"></div>
+    <p class="hint">Tocca il quadrato di un'abilità: vuoto, competente (C), maestria (M).</p>
+  </section>
+
+  <section class="card">
+    <h2>Incantesimi</h2>
+    <div class="grid3">
+      <label>Caratteristica<select data-k="incCar"><option value="">—</option><option value="int">Int</option><option value="sag">Sag</option><option value="car">Car</option></select></label>
+      <div class="stat"><label>CD</label><span class="num" id="incCd">—</span></div>
+      <div class="stat"><label>Attacco</label><span class="num" id="incAtt">—</span></div>
+    </div>
+    <div class="list" id="slot" style="margin-top:12px"></div>
+    <p class="hint">Scrivi quanti slot hai per livello; poi tocca per segnarli usati.</p>
+  </section>
+
+  <section class="card">
+    <h2>Armi e attacchi</h2>
+    <div class="list" id="attacchi"></div>
+    <div class="row"><button data-a="add" data-l="attacchi">＋ Attacco</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Condizioni</h2>
+    <div class="chips" id="cond"></div>
+    <div class="cap"><span>Indebolimento</span></div>
+    <div class="pips" id="esPips"></div>
+  </section>
+
+  <section class="card">
+    <h2>Privilegi, tratti, competenze</h2>
+    <textarea data-k="tratti" placeholder="Privilegi di classe, tratti di specie, talenti, lingue, competenze negli strumenti…"></textarea>
+  </section>
+
+  <section class="card">
+    <h2>Note della sessione</h2>
+    <textarea data-k="note" placeholder="Nomi, indizi, debiti, promesse…"></textarea>
+  </section>
+
+  <section class="card">
+    <h2>Registro</h2>
+    <ul class="log" id="log"></ul>
+  </section>
+</main>
+
+<nav class="bar" aria-label="Azioni rapide">
+  <button data-a="undo">↶ Annulla</button>
+  <button data-a="breve">Riposo breve</button>
+  <button data-a="lungo">Riposo lungo in città</button>
+  <button data-a="sotto">Riposo lungo sotto terra (−2 celle)</button>
+</nav>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="card">
+    <h2 id="mTitle"></h2>
+    <p class="hint" id="mHint"></p>
+    <textarea id="mText" spellcheck="false"></textarea>
+    <div class="row" id="mFileRow"><input type="file" id="mFile" accept=".json,application/json,text/plain"></div>
+    <div class="row"><button class="pri" id="mOk"></button><button data-a="chiudi">Chiudi</button></div>
+  </div>
+</div>
+
+<script>
+{
+const KEY="fondovena-schede-v1";
+const CAR=[["for","Forza"],["des","Destrezza"],["cos","Costituzione"],["int","Intelligenza"],["sag","Saggezza"],["car","Carisma"]];
+const SKILLS=[["Acrobazia","des"],["Addestrare animali","sag"],["Arcano","int"],["Atletica","for"],["Furtività","des"],["Indagare","int"],["Inganno","car"],["Intimidire","car"],["Intrattenere","car"],["Intuizione","sag"],["Medicina","sag"],["Natura","int"],["Percezione","sag"],["Persuasione","car"],["Rapidità di mano","des"],["Religione","int"],["Sopravvivenza","sag"],["Storia","int"]];
+const STR=["Lampada a Ichor","Occhialoni a residuo","Respiratore","Rampino magnetico","Manicotto a celle","Guanti da carico","Piastra deviatrice","Cannello","Zavorra leggera","Sentinella da campo"];
+const COND=["Accecato","Affascinato","Afferrato","Assordato","Avvelenato","Incapacitato","Invisibile","Paralizzato","Pietrificato","Prono","Spaventato","Stordito","Trattenuto","Privo di sensi"];
+const RIP={breve:"Riposo breve",lungo:"Riposo lungo",mai:"A mano"};
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mod=s=>Math.floor(((+s||10)-10)/2);
+const sg=n=>(n>=0?"+":"")+n;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+
+function blank(){return{v:1,id:uid(),nome:"",classe:"",livello:1,sottoclasse:"",specie:"",background:"",motivo:"",
+ car:{for:10,des:10,cos:10,int:10,sag:10,car:10},ts:{},abil:{},pf:{cur:10,max:10,temp:0},ca:10,vel:"9 m",
+ dv:{tot:1,usati:0,dado:"d8"},morte:{s:0,f:0},celle:{cmax:5,c:5,dmax:3,d:3},strumenti:[],risorse:[],
+ slot:Array.from({length:9},()=>({max:0,u:0})),incCar:"",attacchi:[],gettoni:0,oggetti:[],cond:[],esaur:0,
+ tratti:"",note:"",log:[],upd:Date.now()}}
+function fix(c){const b=blank();for(const k in b)if(c[k]===undefined)c[k]=b[k];for(const k of["car","pf","dv","morte","celle"])c[k]={...b[k],...c[k]};return c}
+
+let store={chars:{},cur:null};
+try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.chars)store=r}catch(e){}
+for(const id in store.chars)fix(store.chars[id]);
+if(!store.chars[store.cur]){const ids=Object.keys(store.chars);if(ids.length)store.cur=ids[0];else{const c=blank();store.chars[c.id]=c;store.cur=c.id}}
+const S=()=>store.chars[store.cur];
+const undo={};
+let localOk=true,cloud=null;
+
+function getP(o,p){return p.split(".").reduce((a,k)=>a==null?a:a[k],o)}
+function setP(o,p,v){const ks=p.split(".");const last=ks.pop();const t=ks.reduce((a,k)=>a[k],o);t[last]=v}
+const comp=c=>2+Math.floor((clamp(+c.livello||1,1,20)-1)/4);
+
+function persist(){
+ try{localStorage.setItem(KEY,JSON.stringify(store));localOk=true}catch(e){localOk=false}
+ status();
+}
+function save(){S().upd=Date.now();persist();cloudQueue(S().id)}
+function status(t){
+ const s=t||(cloud?"Salvata su questo dispositivo e nel tuo account":localOk?"Salvata su questo dispositivo · fai Esporta ogni tanto per tenerne una copia":"Il browser non salva: usa Esporta prima di chiudere");
+ $("#status").textContent=s;
+}
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800)}
+function log(m){const c=S();c.log.unshift({t:Date.now(),m});c.log.length=Math.min(c.log.length,40)}
+function commit(msg,fn){
+ const c=S();(undo[c.id]??=[]).push(JSON.stringify(c));if(undo[c.id].length>40)undo[c.id].shift();
+ fn(c);if(msg)log(msg);save();render();
+}
+
+function spendCells(n){
+ const c=S().celle;let need=n,fromC=0,fromD=0;
+ const tot=c.c+c.d;if(tot<n)return null;
+ fromC=Math.min(c.c,need);c.c-=fromC;need-=fromC;fromD=need;c.d-=fromD;
+ return fromD?` (${fromD} dalla dotazione)`:"";
+}
+
+/* ---------- render ---------- */
+function pips(path,n,filled,cls="",lbl=""){let h="";for(let i=0;i<n;i++)h+=`<button class="pip ${cls}${i<filled?" on":""}" data-a="pip" data-p="${path}" data-max="${n}" data-lbl="${esc(lbl)}" aria-label="${esc(lbl)} ${i+1}" aria-pressed="${i<filled}"></button>`;return h}
+function vials(path,n,filled,res){let h="";for(let i=0;i<n;i++)h+=`<button class="vial${res?" res":""}${i<filled?" on":""}" data-a="pip" data-p="${path}" data-max="${n}" data-lbl="Cella" aria-label="Cella ${i+1}${i<filled?" piena":" vuota"}"></button>`;return h}
+
+function render(){
+ const c=S();
+ $("#pick").innerHTML=Object.values(store.chars).map(x=>`<option value="${esc(x.id)}"${x.id===c.id?" selected":""}>${esc(x.nome||"Senza nome")}${x.classe?" · "+esc(x.classe):""}</option>`).join("");
+ document.querySelectorAll("[data-k]").forEach(el=>{if(el!==document.activeElement){const v=getP(c,el.dataset.k);el.value=v??""}});
+ const pb=comp(c);
+ $("#pfCur").textContent=c.pf.cur;$("#pfMax").textContent=c.pf.max;$("#pfTmp").textContent=+c.pf.temp?`+${c.pf.temp} temp.`:"";
+ $("#iniz").textContent=sg(mod(c.car.des));$("#compV").textContent=sg(pb);
+ const perc=mod(c.car.sag)+pb*(c.abil["Percezione"]||0);$("#pp").textContent=10+perc;
+ const dvt=clamp(+c.dv.tot||0,0,20);$("#dvPips").innerHTML=pips("dv.usati",dvt,c.dv.usati,"","Dado vita");
+ $("#msPips").innerHTML=pips("morte.s",3,c.morte.s,"","Successo");$("#mfPips").innerHTML=pips("morte.f",3,c.morte.f,"bad","Fallimento");
+ const ce=c.celle;$("#belt").innerHTML=vials("celle.c",ce.cmax,ce.c);$("#dot").innerHTML=vials("celle.d",ce.dmax,ce.d,1);
+ $("#cTxt").textContent=`${ce.c} / ${ce.cmax}`;$("#dTxt").textContent=`${ce.d} / ${ce.dmax}`;
+ $("#dlStr").innerHTML=STR.map(s=>`<option value="${esc(s)}">`).join("");
+ $("#strumenti").innerHTML=c.strumenti.length?c.strumenti.map((s,i)=>`<div class="item">
+   <input list="dlStr" value="${esc(s.nome)}" data-l="strumenti" data-i="${i}" data-f="nome" placeholder="Strumento" aria-label="Strumento">
+   <button class="pri" data-a="usaStr" data-i="${i}">Usa · 1 cella</button><button class="x" data-a="del" data-l="strumenti" data-i="${i}" aria-label="Togli">✕</button>
+   <div class="sub"><input value="${esc(s.note)}" data-l="strumenti" data-i="${i}" data-f="note" placeholder="Effetto o note" aria-label="Note"></div></div>`).join(""):`<p class="empty">Nessuno strumento. Aggiungi quelli che porti in spedizione.</p>`;
+ $("#risorse").innerHTML=c.risorse.length?c.risorse.map((r,i)=>`<div class="item">
+   <input value="${esc(r.nome)}" data-l="risorse" data-i="${i}" data-f="nome" placeholder="Nome risorsa" aria-label="Risorsa">
+   <input class="small" type="number" min="0" max="20" inputmode="numeric" value="${esc(r.max)}" data-l="risorse" data-i="${i}" data-f="max" aria-label="Usi massimi" title="Usi massimi">
+   <button class="x" data-a="del" data-l="risorse" data-i="${i}" aria-label="Togli">✕</button>
+   <div class="sub"><div class="pips">${pips(`risorse.${i}.u`,clamp(+r.max||0,0,20),r.u,"",r.nome||"Uso")}</div>
+   <select data-l="risorse" data-i="${i}" data-f="rip" style="width:auto;margin-left:auto" aria-label="Torna con">${Object.entries(RIP).map(([k,v])=>`<option value="${k}"${r.rip===k?" selected":""}>${v}</option>`).join("")}</select></div></div>`).join(""):`<p class="empty">Nessuna risorsa.</p>`;
+ $("#getV").textContent=c.gettoni;
+ $("#oggetti").innerHTML=c.oggetti.length?c.oggetti.map((o,i)=>`<div class="item">
+   <input value="${esc(o.nome)}" data-l="oggetti" data-i="${i}" data-f="nome" placeholder="Oggetto" aria-label="Oggetto">
+   <div class="row" style="gap:4px"><button data-a="qta" data-i="${i}" data-v="-1" aria-label="Meno">−</button><span class="num" style="font-size:24px;min-width:28px;text-align:center">${+o.qta||0}</span><button data-a="qta" data-i="${i}" data-v="1" aria-label="Più">+</button></div>
+   <button class="x" data-a="del" data-l="oggetti" data-i="${i}" aria-label="Togli">✕</button></div>`).join(""):`<p class="empty">Inventario vuoto.</p>`;
+ const carsBox=$("#cars");
+ if(carsBox.contains(document.activeElement))carsBox.querySelectorAll(".stat").forEach((st,i)=>{const k=CAR[i][0];st.querySelector(".num").textContent=sg(mod(c.car[k]));const t=st.querySelector(".ts");t.textContent="TS "+sg(mod(c.car[k])+(c.ts[k]?pb:0))});
+ else carsBox.innerHTML=CAR.map(([k,n])=>`<div class="stat"><small>${n}</small><input type="number" inputmode="numeric" value="${esc(c.car[k])}" data-k="car.${k}" aria-label="${n}"><span class="num" style="font-size:22px">${sg(mod(c.car[k]))}</span>
+   <button class="ts${c.ts[k]?" on":""}" data-a="ts" data-c="${k}">TS ${sg(mod(c.car[k])+(c.ts[k]?pb:0))}</button></div>`).join("");
+ $("#abil").innerHTML=SKILLS.map(([n,k])=>{const p=c.abil[n]||0;return`<div class="sk"><button class="p${p}" data-a="sk" data-n="${esc(n)}" aria-label="${esc(n)}: ${["nessuna","competente","maestria"][p]}">${["","C","M"][p]}</button><span>${esc(n)} <small style="color:var(--mute)">${k}</small></span><span class="v">${sg(mod(c.car[k])+pb*p)}</span></div>`}).join("");
+ const ic=c.incCar;$("#incCd").textContent=ic?8+pb+mod(c.car[ic]):"—";$("#incAtt").textContent=ic?sg(pb+mod(c.car[ic])):"—";
+ $("#slot").innerHTML=c.slot.map((s,i)=>`<div class="item" style="grid-template-columns:auto 76px minmax(0,1fr)"><b>${i+1}°</b>
+   <input class="small" type="number" min="0" max="9" inputmode="numeric" value="${esc(s.max)}" data-l="slot" data-i="${i}" data-f="max" aria-label="Slot di livello ${i+1}">
+   <div class="pips">${pips(`slot.${i}.u`,clamp(+s.max||0,0,9),s.u,"",`Slot ${i+1}°`)}</div></div>`).filter((h,i)=>i===0||c.slot[i].max>0||c.slot[i-1].max>0).join("");
+ $("#attacchi").innerHTML=c.attacchi.length?c.attacchi.map((a,i)=>`<div class="item">
+   <input value="${esc(a.nome)}" data-l="attacchi" data-i="${i}" data-f="nome" placeholder="Arma o attacco" aria-label="Attacco">
+   <input class="small" value="${esc(a.bonus)}" data-l="attacchi" data-i="${i}" data-f="bonus" placeholder="+5" aria-label="Bonus">
+   <button class="x" data-a="del" data-l="attacchi" data-i="${i}" aria-label="Togli">✕</button>
+   <div class="sub"><input value="${esc(a.danno)}" data-l="attacchi" data-i="${i}" data-f="danno" placeholder="Danno, es. 1d8+3 perforanti" aria-label="Danno"></div></div>`).join(""):`<p class="empty">Nessun attacco.</p>`;
+ $("#cond").innerHTML=COND.map(n=>`<button class="chip${c.cond.includes(n)?" on":""}" data-a="cond" data-n="${esc(n)}" aria-pressed="${c.cond.includes(n)}">${n}</button>`).join("");
+ $("#esPips").innerHTML=pips("esaur",6,c.esaur,"bad","Indebolimento");
+ $("#log").innerHTML=c.log.length?c.log.map(l=>`<li><time>${new Date(l.t).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</time><span>${esc(l.m)}</span></li>`).join(""):`<li><span class="empty">Qui compaiono celle usate, riposi e spese.</span></li>`;
+}
+
+/* ---------- typing ---------- */
+const NUM=new Set(["livello","pf.max","pf.temp","ca","dv.tot","celle.cmax","celle.dmax","max"]);
+document.addEventListener("input",e=>{
+ const el=e.target,c=S();
+ if(el.dataset.k){const k=el.dataset.k;let v=el.value;if(NUM.has(k)||k.startsWith("car."))v=v===""?0:+v;setP(c,k,v);
+  if(k==="pf.max")c.pf.cur=Math.min(c.pf.cur,+v||0);
+  if(k==="celle.cmax"){c.celle.cmax=clamp(+v||0,0,12);c.celle.c=Math.min(c.celle.c,c.celle.cmax)}
+  if(k==="celle.dmax"){c.celle.dmax=clamp(+v||0,0,12);c.celle.d=Math.min(c.celle.d,c.celle.dmax)}
+  save();renderLight();}
+ else if(el.dataset.l){const it=c[el.dataset.l][+el.dataset.i];const f=el.dataset.f;it[f]=f==="max"?(+el.value||0):el.value;if(f==="max")it.u=Math.min(it.u||0,it.max);save();if(el.tagName==="SELECT")render()}
+});
+document.addEventListener("change",e=>{if(e.target.dataset.l||e.target.dataset.k)render()});
+function renderLight(){const a=document.activeElement;render();if(a&&a.isConnected===false){}}
+
+/* ---------- clicks ---------- */
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,c=S(),d=b.dataset;
+ const amt=sel=>Math.abs(parseInt($(sel).value,10)||0);
+ switch(a){
+ case"pip":{const p=d.p,cur=+getP(c,p)||0,on=b.classList.contains("on");const nv=clamp(cur+(on?-1:1),0,+d.max);
+   let m="";if(p==="celle.c"||p==="celle.d")m=on?`Cella usata (${p==="celle.c"?"cintura":"dotazione"})`:"Cella ricaricata";
+   else if(p.startsWith("risorse")||p.startsWith("slot"))m=`${d.lbl}: ${on?"recuperato":"usato"} (${nv}/${d.max})`;
+   commit(m,()=>setP(c,p,nv));break}
+ case"pf":{const v=+d.v;commit("",()=>{c.pf.cur=clamp(c.pf.cur+v,0,+c.pf.max||0)});break}
+ case"pfDmg":{let n=amt("#pfAmt");if(!n)return toast("Scrivi quanti danni");commit(`Subiti ${n} danni`,()=>{const t=Math.min(+c.pf.temp||0,n);c.pf.temp=(+c.pf.temp||0)-t;n-=t;c.pf.cur=Math.max(0,c.pf.cur-n)});$("#pfAmt").value="";break}
+ case"pfHeal":{const n=amt("#pfAmt");if(!n)return toast("Scrivi quanti PF recuperi");commit(`Curati ${n} PF`,()=>{c.pf.cur=Math.min(+c.pf.max||0,c.pf.cur+n);if(c.pf.cur>0)c.morte={s:0,f:0}});$("#pfAmt").value="";break}
+ case"cella":{if(c.celle.c+c.celle.d<1)return toast("Nessuna cella piena");commit("",()=>{const r=spendCells(1);log("Cella usata"+r)});break}
+ case"travasa":{const ce=c.celle;if(!ce.d)return toast("Dotazione vuota");if(ce.c>=ce.cmax)return toast("Cintura già piena");commit("Una cella dalla dotazione alla cintura",()=>{ce.d--;ce.c++});break}
+ case"ricarica":commit("Celle ricaricate",()=>{c.celle.c=c.celle.cmax;c.celle.d=c.celle.dmax});break;
+ case"usaStr":{const s=c.strumenti[+d.i];if(c.celle.c+c.celle.d<1)return toast("Nessuna cella per lo strumento");commit("",()=>{const r=spendCells(1);log(`${s.nome||"Strumento"}: −1 cella${r}`)});toast(`${s.nome||"Strumento"}: −1 cella`);break}
+ case"add":{const l=d.l;commit("",()=>c[l].push(l==="risorse"?{nome:"",max:1,u:0,rip:"lungo"}:l==="oggetti"?{nome:"",qta:1}:l==="attacchi"?{nome:"",bonus:"",danno:""}:{nome:"",note:""}));
+   const box=$("#"+l);box.lastElementChild?.querySelector("input")?.focus();break}
+ case"del":commit("",()=>c[d.l].splice(+d.i,1));break;
+ case"qta":commit("",()=>{const o=c.oggetti[+d.i];o.qta=Math.max(0,(+o.qta||0)+(+d.v))});break;
+ case"get":{const v=+d.v;commit(`Gettoni ${sg(v)}`,()=>{c.gettoni=(+c.gettoni||0)+v});break}
+ case"getSpend":case"getGain":{const n=amt("#getAmt");if(!n)return toast("Scrivi l'importo");const v=a==="getSpend"?-n:n;commit(`Gettoni ${sg(v)}`,()=>{c.gettoni=(+c.gettoni||0)+v});$("#getAmt").value="";break}
+ case"ts":commit("",()=>{c.ts[d.c]=!c.ts[d.c]});break;
+ case"sk":commit("",()=>{c.abil[d.n]=((c.abil[d.n]||0)+1)%3});break;
+ case"cond":{const n=d.n,on=c.cond.includes(n);commit(`${n}: ${on?"tolto":"attivo"}`,()=>{c.cond=on?c.cond.filter(x=>x!==n):[...c.cond,n]});break}
+ case"undo":{const st=undo[c.id];if(!st||!st.length)return toast("Niente da annullare");store.chars[c.id]=fix(JSON.parse(st.pop()));save();render();toast("Annullato");break}
+ case"breve":commit("Riposo breve",()=>c.risorse.forEach(r=>{if(r.rip==="breve")r.u=0}));toast("Riposo breve: risorse brevi recuperate");break;
+ case"lungo":commit("Riposo lungo in città",()=>longRest(c));toast("Riposo lungo fatto");break;
+ case"sotto":{if(c.celle.c+c.celle.d<2)return toast("Servono 2 celle per la sentinella");commit("",()=>{const r=spendCells(2);longRest(c);log("Riposo lungo sotto terra: −2 celle"+r)});toast("Riposo sotto terra: −2 celle");break}
+ case"nuovo":{const n=blank();store.chars[n.id]=n;store.cur=n.id;persist();render();$('[data-k="nome"]').focus();break}
+ case"duplica":{const n=fix(JSON.parse(JSON.stringify(c)));n.id=uid();n.nome=(c.nome||"Senza nome")+" (copia)";n.log=[];store.chars[n.id]=n;store.cur=n.id;save();render();toast("Copia creata");break}
+ case"elimina":{if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Sicuro? Tocca ancora";setTimeout(()=>{delete b.dataset.sure;b.textContent="Elimina"},3500);return}
+   delete b.dataset.sure;b.textContent="Elimina";const id=c.id;delete store.chars[id];cloudDel(id);
+   const ids=Object.keys(store.chars);if(!ids.length){const n=blank();store.chars[n.id]=n;ids.push(n.id)}store.cur=ids[0];persist();render();toast("Scheda eliminata");break}
+ case"esporta":openModal("exp");break;
+ case"importa":openModal("imp");break;
+ case"chiudi":$("#modal").classList.remove("open");break;
+ }
+});
+function longRest(c){c.pf.cur=+c.pf.max||0;c.pf.temp=0;c.dv.usati=Math.max(0,c.dv.usati-Math.max(1,Math.floor((+c.dv.tot||1)/2)));
+ c.slot.forEach(s=>s.u=0);c.risorse.forEach(r=>{if(r.rip!=="mai")r.u=0});c.morte={s:0,f:0};if(c.esaur>0)c.esaur--}
+
+$("#pick").addEventListener("change",e=>{store.cur=e.target.value;persist();render()});
+document.addEventListener("keydown",e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.shiftKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('[data-a="undo"]').click()}
+ if(e.key==="Escape")$("#modal").classList.remove("open");
+});
+
+/* ---------- export / import ---------- */
+let mode="";
+function openModal(m){mode=m;const t=$("#mText");$("#modal").classList.add("open");
+ if(m==="exp"){$("#mTitle").textContent="Esporta la scheda";$("#mHint").textContent="Copia questo testo e tienilo da parte (una nota, una mail a te stesso). Con Importa lo ricarichi su qualsiasi dispositivo.";
+  t.value=JSON.stringify(S());t.readOnly=true;$("#mFileRow").style.display="none";$("#mOk").textContent="Copia";}
+ else{$("#mTitle").textContent="Importa una scheda";$("#mHint").textContent="Incolla il testo esportato oppure scegli un file .json. Diventa una scheda nuova: le altre restano com'erano.";
+  t.value="";t.readOnly=false;$("#mFileRow").style.display="";$("#mOk").textContent="Importa";}
+ t.focus();t.select?.();
+}
+$("#mFile").addEventListener("change",async e=>{const f=e.target.files[0];if(f)$("#mText").value=await f.text()});
+$("#mOk").addEventListener("click",async()=>{
+ const t=$("#mText");
+ if(mode==="exp"){try{await navigator.clipboard.writeText(t.value);toast("Copiata")}catch(e){t.select();toast("Seleziona e copia a mano")}return}
+ try{const o=JSON.parse(t.value);if(!o||typeof o!=="object"||!o.car)throw 0;const n=fix(o);n.id=uid();store.chars[n.id]=n;store.cur=n.id;save();render();$("#modal").classList.remove("open");toast("Scheda importata")}
+ catch(e){toast("Testo non valido")}
+});
+
+/* ---------- account sync (only where the viewer may save) ---------- */
+const pend={};let busy={};
+function cloudQueue(id){if(!cloud)return;clearTimeout(pend[id]);pend[id]=setTimeout(()=>cloudPush(id),1200)}
+async function cloudPush(id){if(!cloud||busy[id]){if(busy[id])cloudQueue(id);return}const c=store.chars[id];if(!c)return;busy[id]=1;
+ try{await cloud.doc(id).set({sheet:JSON.parse(JSON.stringify(c))})}catch(e){if(e&&e.code==="invalid_argument"||e&&e.code==="revoked"){cloud=null;status()}}finally{busy[id]=0}}
+async function cloudDel(id){if(!cloud)return;try{await cloud.doc(id).delete()}catch(e){}}
+(async()=>{try{
+ if(!window.claude||!window.claude.use)return;
+ const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);if(!db||!user)return;
+ const id=await user.id();if(!id)return;
+ const col=db.collection("data/users/"+id);const snap=await col.get();
+ let changed=false;
+ for(const d of snap.docs){const s=d.data()?.sheet;if(!s||!s.car)continue;const loc=store.chars[s.id];if(!loc||(s.upd||0)>(loc.upd||0)){store.chars[s.id]=fix(JSON.parse(JSON.stringify(s)));changed=true}}
+ const probe=store.chars[store.cur];
+ await col.doc(probe.id).set({sheet:JSON.parse(JSON.stringify(probe))});
+ cloud=col;
+ const inCloud=new Set(snap.docs.map(d=>d.id));for(const k in store.chars)if(k!==probe.id&&(!inCloud.has(k)))cloudQueue(k);
+ if(changed){persist();render()}status();
+}catch(e){cloud=null;status()}})();
+
+persist();render();
+}
+</script>
+</body>
+</html>
