@@ -61,6 +61,13 @@ label>input,label>select{margin-top:3px;color:var(--ink)}
 main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .wide{grid-column:1/-1}
+.card.dragging{position:relative;z-index:6;opacity:.92;transform:scale(1.03);box-shadow:0 18px 40px #0005;outline:2px dashed var(--ichor);outline-offset:3px}
+.card.pressing{transform:scale(.985);transition:transform .45s}
+html:has(body.dragmode),body.dragmode{overflow-anchor:none}
+body.dragmode{user-select:none;-webkit-user-select:none}
+body.dragmode .card{transition:transform .15s}
+.card{-webkit-touch-callout:none}
+.card :is(h2,p,span,b,small,label,.cap){-webkit-user-select:none;user-select:none}
 .id{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .id .name{grid-column:1/-1}
 .id .name input{font-family:"Big Shoulders Display",sans-serif;font-size:34px;font-weight:800;min-height:56px}
@@ -145,6 +152,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
       <button data-a="esporta">Esporta</button>
       <button data-a="importa">Importa</button>
       <button data-a="installa" id="instBtn" hidden>Installa come app</button>
+      <button data-a="ordine">Ripristina la disposizione</button>
       <hr>
       <div class="status" id="status" aria-live="polite">—</div>
     </div>
@@ -152,7 +160,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
 </header>
 
 <main>
-  <section class="card wide">
+  <section data-card="id" class="card wide">
     <div class="id">
       <label class="name">Nome<input data-k="nome" placeholder="Nome del personaggio"></label>
       <label>Classe<input data-k="classe"></label>
@@ -163,7 +171,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     </div>
   </section>
 
-  <section class="card">
+  <section data-card="pf" class="card">
     <h2>Punti ferita</h2>
     <div class="hp"><span class="num" id="pfCur">0</span><span class="of">/ <span id="pfMax">0</span></span><span class="of" id="pfTmp"></span></div>
     <div class="row">
@@ -193,7 +201,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     <div class="row"><div class="pips" id="msPips"></div><span style="width:14px"></span><div class="pips" id="mfPips"></div></div>
   </section>
 
-  <section class="card">
+  <section data-card="celle" class="card">
     <h2>Celle d'Ichor</h2>
     <div class="cap"><span>In cintura</span><b id="cTxt"></b></div>
     <div class="belt" id="belt"></div>
@@ -208,20 +216,27 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     <p class="hint">Tocca una fiala per svuotarla o riempirla. Ogni uso di uno strumento costa una cella dalla cintura. Le celle di dotazione sono solo da ricordare: si restituiscono a fine spedizione.</p>
   </section>
 
-  <section class="card">
+  <section data-card="car" class="card wide">
+    <h2>Caratteristiche e abilità</h2>
+    <div class="cars" id="cars"></div>
+    <div class="abil" id="abil"></div>
+    <p class="hint">Tocca il quadrato di un'abilità: vuoto, competente (C), maestria (M).</p>
+  </section>
+
+  <section data-card="str" class="card">
     <h2>Strumenti</h2>
     <div class="list" id="strumenti"></div>
     <div class="row"><button data-a="add" data-l="strumenti">＋ Strumento</button></div>
   </section>
 
-  <section class="card">
+  <section data-card="ris" class="card">
     <h2>Risorse a consumo</h2>
     <div class="list" id="risorse"></div>
     <div class="row"><button data-a="add" data-l="risorse">＋ Risorsa</button></div>
     <p class="hint">Privilegi, cariche, pozioni, artefatti: imposta gli usi e scegli con quale riposo tornano.</p>
   </section>
 
-  <section class="card">
+  <section data-card="get" class="card">
     <h2>Gettoni</h2>
     <div class="coins"><span class="num" id="getV">0</span>
       <button data-a="get" data-v="-20">−20</button><button data-a="get" data-v="-5">−5</button><button data-a="get" data-v="-1">−1</button>
@@ -233,14 +248,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     <div class="row"><button data-a="add" data-l="oggetti">＋ Oggetto</button></div>
   </section>
 
-  <section class="card wide">
-    <h2>Caratteristiche e abilità</h2>
-    <div class="cars" id="cars"></div>
-    <div class="abil" id="abil"></div>
-    <p class="hint">Tocca il quadrato di un'abilità: vuoto, competente (C), maestria (M).</p>
-  </section>
-
-  <section class="card">
+  <section data-card="inc" class="card">
     <h2>Incantesimi</h2>
     <div class="grid3">
       <label>Caratteristica<select data-k="incCar"><option value="">—</option><option value="int">Int</option><option value="sag">Sag</option><option value="car">Car</option></select></label>
@@ -255,36 +263,36 @@ main{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;gap:
     <p class="hint">Scrivi quanti slot hai per livello; poi tocca per segnarli usati.</p>
   </section>
 
-  <section class="card">
+  <section data-card="att" class="card">
     <h2>Armi e attacchi</h2>
     <div class="list" id="attacchi"></div>
     <div class="row"><button data-a="add" data-l="attacchi">＋ Attacco</button></div>
     <p class="hint">Scegli la caratteristica: tiro e danni si calcolano da soli. Nei ritocchi metti i bonus in più, per esempio un'arma +1.</p>
   </section>
 
-  <section class="card">
+  <section data-card="cond" class="card">
     <h2>Condizioni</h2>
     <div class="chips" id="cond"></div>
     <div class="cap"><span>Indebolimento</span></div>
     <div class="pips" id="esPips"></div>
   </section>
 
-  <section class="card">
+  <section data-card="tratti" class="card">
     <h2>Privilegi, tratti, competenze</h2>
     <textarea data-k="tratti" placeholder="Privilegi di classe, tratti di specie, talenti, lingue, competenze negli strumenti…"></textarea>
   </section>
 
-  <section class="card">
+  <section data-card="motivo" class="card">
     <h2>Perché sei a Fondovena</h2>
     <textarea data-k="motivo" placeholder="Il tuo vincolo: cosa ti ha portato in città e cosa ti tiene qui." style="min-height:80px"></textarea>
   </section>
 
-  <section class="card">
+  <section data-card="note" class="card">
     <h2>Note della sessione</h2>
     <textarea data-k="note" placeholder="Nomi, indizi, debiti, promesse…"></textarea>
   </section>
 
-  <section class="card">
+  <section data-card="log" class="card">
     <h2>Registro</h2>
     <ul class="log" id="log"></ul>
   </section>
@@ -487,6 +495,7 @@ document.addEventListener("click",e=>{
    delete b.dataset.sure;b.textContent="Elimina";const id=c.id;delete store.chars[id];cloudDel(id);
    const ids=Object.keys(store.chars);if(!ids.length){const n=fresh();store.chars[n.id]=n;ids.push(n.id)}store.cur=ids[0];persist();render();toast("Scheda eliminata");break}
  case"pdf":exportPdf(b);break;
+ case"ordine":resetOrder();toast("Disposizione ripristinata");break;
  case"installa":install();break;
  case"chiudiInfo":$("#info").classList.remove("open");break;
  case"esporta":openModal("exp");break;
@@ -627,6 +636,39 @@ async function cloudDel(id){if(!cloud)return;try{await cloud.doc(id).delete()}ca
  const inCloud=new Set(snap.docs.map(d=>d.id));for(const k in store.chars)if(k!==probe.id&&(!inCloud.has(k)))cloudQueue(k);
  if(changed){persist();render()}status();
 }catch(e){cloud=null;status()}})();
+
+/* ---------- riordino dei riquadri: tieni premuto e trascina ---------- */
+const OKEY="fondovena-ordine";const MAIN=$("main");
+const DEF=[...MAIN.querySelectorAll("[data-card]")].map(x=>x.dataset.card);
+function applyOrder(list){const by={};MAIN.querySelectorAll("[data-card]").forEach(x=>by[x.dataset.card]=x);
+ const seen=new Set();for(const id of list)if(by[id]&&!seen.has(id)){MAIN.appendChild(by[id]);seen.add(id)}
+ for(const id of DEF)if(!seen.has(id))MAIN.appendChild(by[id])}
+function saveOrder(){try{localStorage.setItem(OKEY,JSON.stringify([...MAIN.querySelectorAll("[data-card]")].map(x=>x.dataset.card)))}catch(e){}}
+function resetOrder(){try{localStorage.removeItem(OKEY)}catch(e){}applyOrder(DEF)}
+try{const o=JSON.parse(localStorage.getItem(OKEY)||"null");if(Array.isArray(o))applyOrder(o)}catch(e){}
+let lp=null,drag=null,raf=0,lastY=0;
+const interactive=el=>el.closest("input,select,textarea,button,a,label,.menu");
+MAIN.addEventListener("pointerdown",e=>{
+ if(e.button>0||drag)return;const card=e.target.closest("[data-card]");if(!card||interactive(e.target))return;
+ lp={card,x:e.clientX,y:e.clientY,id:e.pointerId};card.classList.add("pressing");
+ lp.t=setTimeout(()=>startDrag(e),480);
+});
+function cancelPress(){if(lp){clearTimeout(lp.t);lp.card.classList.remove("pressing");lp=null}}
+function startDrag(e){const card=lp.card;card.classList.remove("pressing");drag={card,id:lp.id};lp=null;
+ card.classList.add("dragging");document.body.classList.add("dragmode");document.documentElement.style.overflowAnchor="none";try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}
+ lastY=e.clientY;raf=requestAnimationFrame(autoScroll)}
+addEventListener("pointermove",e=>{
+ if(lp&&e.pointerId===lp.id&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8)cancelPress();
+ if(!drag||e.pointerId!==drag.id)return;e.preventDefault();lastY=e.clientY;
+ drag.card.style.visibility="hidden";const under=document.elementFromPoint(e.clientX,e.clientY);drag.card.style.visibility="";
+ const t=under&&under.closest&&under.closest("[data-card]");
+ if(t&&t!==drag.card&&MAIN.contains(t)){const all=[...MAIN.children];all.indexOf(drag.card)<all.indexOf(t)?t.after(drag.card):t.before(drag.card)}
+},{passive:false});
+function endDrag(){cancelPress();if(!drag)return;drag.card.classList.remove("dragging");document.body.classList.remove("dragmode");document.documentElement.style.overflowAnchor="";cancelAnimationFrame(raf);drag=null;saveOrder()}
+addEventListener("pointerup",endDrag);addEventListener("pointercancel",endDrag);
+addEventListener("touchmove",e=>{if(drag)e.preventDefault()},{passive:false});
+addEventListener("contextmenu",e=>{if(drag||lp)e.preventDefault()});
+function autoScroll(){if(!drag)return;const m=70;if(lastY<m)scrollBy(0,-12);else if(lastY>innerHeight-m)scrollBy(0,12);raf=requestAnimationFrame(autoScroll)}
 
 /* ---------- installazione come app ---------- */
 const mm=q=>{try{return window.matchMedia?matchMedia(q).matches:false}catch(e){return false}};
