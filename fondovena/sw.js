@@ -1,5 +1,5 @@
 // Scheda di Fondovena: funziona anche senza rete una volta aperta.
-const CACHE = "fondovena-v4";
+const CACHE = "fondovena-v5";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 
 self.addEventListener("install", e => {
