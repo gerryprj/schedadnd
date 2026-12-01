@@ -263,12 +263,17 @@ body.dragmode .card{transition:transform .15s}
     </div>
     <div class="list" id="slot" style="margin-top:12px"></div>
     <p class="hint">Scrivi quanti slot hai per livello; poi tocca per segnarli usati.</p>
+    <h2 style="margin-top:18px">Elenco degli incantesimi</h2>
+    <div class="list" id="incantesimi"></div>
+    <div class="row"><button data-a="add" data-l="incantesimi">＋ Incantesimo</button></div>
+    <p class="hint">Per ognuno scegli se richiede un tiro per colpire, un tiro salvezza o nessun tiro. Con "Negli attacchi" compare anche tra gli attacchi, per trovarlo subito.</p>
   </section>
 
   <section data-card="att" class="card">
     <h2>Armi e attacchi</h2>
     <div class="list" id="attacchi"></div>
     <div class="row"><button data-a="add" data-l="attacchi">＋ Attacco</button></div>
+    <div id="attSpells"></div>
     <p class="hint">Scegli la caratteristica: tiro e danni si calcolano da soli. Nei ritocchi metti i bonus in più, per esempio un'arma +1.</p>
   </section>
 
@@ -279,9 +284,16 @@ body.dragmode .card{transition:transform .15s}
     <div class="pips" id="esPips"></div>
   </section>
 
+  <section data-card="priv" class="card">
+    <h2>Privilegi di classe</h2>
+    <div class="list" id="privilegi"></div>
+    <div class="row"><button data-a="add" data-l="privilegi">＋ Privilegio</button></div>
+    <p class="hint">Scrivi nome e descrizione di ogni capacità della classe. Se ha un numero di usi, aggiungila anche alle Risorse a consumo.</p>
+  </section>
+
   <section data-card="tratti" class="card">
-    <h2>Privilegi, tratti, competenze</h2>
-    <textarea data-k="tratti" placeholder="Privilegi di classe, tratti di specie, talenti, lingue, competenze negli strumenti…"></textarea>
+    <h2>Tratti, talenti, competenze</h2>
+    <textarea data-k="tratti" placeholder="Tratti di specie, talenti, lingue, competenze negli strumenti…"></textarea>
   </section>
 
   <section data-card="motivo" class="card">
@@ -344,10 +356,12 @@ function recalcPf(c,shift){const die=parseInt(String(c.dv.dado).replace(/\D/g,""
 function blank(){return{v:1,id:uid(),nome:"",classe:"",livello:1,sottoclasse:"",specie:"",background:"",motivo:"",
  car:{for:10,des:10,cos:10,int:10,sag:10,car:10},ts:{},abil:{},pf:{cur:10,max:10,temp:0},ca:10,vel:"9 m",
  dv:{tot:1,usati:0,dado:"d8"},morte:{s:0,f:0},celle:{cmax:5,c:5,dmax:3},strumenti:[],risorse:[],
- slot:Array.from({length:9},()=>({max:0,u:0})),pfX:0,incCar:"",incCdX:0,incAttX:0,attacchi:[],gettoni:0,oggetti:[],cond:[],esaur:0,
+ slot:Array.from({length:9},()=>({max:0,u:0})),pfX:0,incCar:"",incCdX:0,incAttX:0,attacchi:[],incantesimi:[],privilegi:[],gettoni:0,oggetti:[],cond:[],esaur:0,
  tratti:"",note:"",log:[],upd:Date.now()}}
 function fresh(){const c=blank();recalcPf(c,false);c.pf.cur=c.pf.max;return c}
-function fix(c){const b=blank();for(const k in b)if(c[k]===undefined)c[k]=b[k];for(const k of["car","pf","dv","morte","celle"])c[k]={...b[k],...c[k]};if(!["d6","d8","d10","d12"].includes(c.dv.dado))c.dv.dado="d8";recalcPf(c,false);c.attacchi=c.attacchi.map(a=>a.car!==undefined?a:{nome:a.nome||"",car:"for",comp:true,dado:a.danno||"",tipo:"",xTiro:0,xDanni:0,modDanni:true});return c}
+function fix(c){const b=blank();for(const k in b)if(c[k]===undefined)c[k]=b[k];for(const k of["car","pf","dv","morte","celle"])c[k]={...b[k],...c[k]};if(!["d6","d8","d10","d12"].includes(c.dv.dado))c.dv.dado="d8";recalcPf(c,false);
+ {const inc=(c.attacchi||[]).filter(a=>a&&a.car==="inc");if(inc.length){c.incantesimi.push(...inc.map(a=>({nome:a.nome||"",liv:0,tipo:a.ts?"ts":"tiro",tsCar:"des",dado:a.dado||"",tipoDanno:a.tipo||"",modDanni:!!a.modDanni,desc:"",pin:true})));c.attacchi=c.attacchi.filter(a=>!(a&&a.car==="inc"))}}
+ c.attacchi=c.attacchi.map(a=>a.car!==undefined?a:{nome:a.nome||"",car:"for",comp:true,dado:a.danno||"",tipo:"",xTiro:0,xDanni:0,modDanni:true});return c}
 
 let store={chars:{},cur:null};
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.chars)store=r}catch(e){}
@@ -431,7 +445,7 @@ function renderAll(){
  $("#slot").innerHTML=c.slot.map((s,i)=>`<div class="item" style="grid-template-columns:auto 76px minmax(0,1fr)"><b>${i+1}°</b>
    <input class="small" type="number" min="0" max="9" inputmode="numeric" value="${esc(s.max)}" data-l="slot" data-i="${i}" data-f="max" aria-label="Slot di livello ${i+1}">
    <div class="pips">${pips(`slot.${i}.u`,clamp(+s.max||0,0,9),s.u,"",`Slot ${i+1}°`)}</div></div>`).filter((h,i)=>i===0||c.slot[i].max>0||c.slot[i-1].max>0).join("");
- const AC=[["for","Forza"],["des","Destrezza"],["inc","Incantesimo"],["","Nessuna"]];
+ const AC=[["for","Forza"],["des","Destrezza"],["","Nessuna"]];
  $("#attacchi").innerHTML=c.attacchi.length?c.attacchi.map((a,i)=>`<div class="item">
    <input value="${esc(a.nome)}" data-l="attacchi" data-i="${i}" data-f="nome" placeholder="Arma o incantesimo" aria-label="Attacco">
    <select data-l="attacchi" data-i="${i}" data-f="car" style="width:auto" aria-label="Caratteristica">${AC.map(([k,n])=>`<option value="${k}"${a.car===k?" selected":""}>${n}</option>`).join("")}</select>
@@ -445,6 +459,29 @@ function renderAll(){
    <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" style="width:22px;min-height:22px" data-l="attacchi" data-i="${i}" data-f="ts"${a.ts?" checked":""}>TS del bersaglio</label></div>
    <div class="sub"><label style="flex:1">Ritocco tiro<input type="number" inputmode="numeric" value="${esc(a.xTiro||"")}" placeholder="0" data-l="attacchi" data-i="${i}" data-f="xTiro"></label>
    <label style="flex:1">Ritocco danni<input type="number" inputmode="numeric" value="${esc(a.xDanni||"")}" placeholder="0" data-l="attacchi" data-i="${i}" data-f="xDanni"></label></div></div>`).join(""):`<p class="empty">Nessun attacco.</p>`;
+ const LIV=["Trucchetto","1°","2°","3°","4°","5°","6°","7°","8°","9°"],TIP=[["tiro","Tiro per colpire"],["ts","Tiro salvezza"],["altro","Nessun tiro"]];
+ $("#incantesimi").innerHTML=c.incantesimi.length?c.incantesimi.map((s,i)=>`<div class="item">
+   <input value="${esc(s.nome)}" data-l="incantesimi" data-i="${i}" data-f="nome" placeholder="Nome dell'incantesimo" aria-label="Incantesimo">
+   <select data-l="incantesimi" data-i="${i}" data-f="liv" style="width:auto" aria-label="Livello">${LIV.map((n,k)=>`<option value="${k}"${+s.liv===k?" selected":""}>${n}</option>`).join("")}</select>
+   <button class="x" data-a="del" data-l="incantesimi" data-i="${i}" aria-label="Togli">✕</button>
+   <div class="sub"><b class="res" style="font-size:17px">${esc(spText(s,c))}</b>${s.tipo==="altro"&&!(s.dado||"").trim()?"":`<button class="pri" style="margin-left:auto" data-a="tiraS" data-i="${i}" aria-label="Tira ${esc(s.nome||"incantesimo")}">Tira</button>`}</div>
+   ${lastRoll["s"+i]?`<div class="sub roll" aria-live="polite">${lastRoll["s"+i].map(l=>`<span>${esc(l)}</span>`).join("")}</div>`:""}
+   <div class="sub"><select data-l="incantesimi" data-i="${i}" data-f="tipo" style="width:auto;flex:1" aria-label="Tipo di tiro">${TIP.map(([k,n])=>`<option value="${k}"${s.tipo===k?" selected":""}>${n}</option>`).join("")}</select>
+   ${s.tipo==="ts"?`<select data-l="incantesimi" data-i="${i}" data-f="tsCar" style="width:auto" aria-label="Caratteristica del tiro salvezza">${CAR.map(([k,n])=>`<option value="${k}"${s.tsCar===k?" selected":""}>${n}</option>`).join("")}</select>`:""}</div>
+   <div class="sub"><input class="small" value="${esc(s.dado)}" data-l="incantesimi" data-i="${i}" data-f="dado" placeholder="2d8" aria-label="Dadi" style="width:90px">
+   <input value="${esc(s.tipoDanno)}" data-l="incantesimi" data-i="${i}" data-f="tipoDanno" placeholder="tipo, es. fuoco o cura" aria-label="Tipo di danno o effetto" style="flex:1;width:auto">
+   <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" style="width:22px;min-height:22px" data-l="incantesimi" data-i="${i}" data-f="modDanni"${s.modDanni?" checked":""}>+ mod.</label></div>
+   <div class="sub"><textarea data-l="incantesimi" data-i="${i}" data-f="desc" placeholder="Descrizione: gittata, durata, componenti, effetto…" aria-label="Descrizione" style="min-height:70px">${esc(s.desc)}</textarea></div>
+   <div class="sub"><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" style="width:22px;min-height:22px" data-l="incantesimi" data-i="${i}" data-f="pin"${s.pin?" checked":""}>Negli attacchi</label></div></div>`).join(""):`<p class="empty">Nessun incantesimo.</p>`;
+ const pinned=c.incantesimi.map((s,i)=>[s,i]).filter(([s])=>s.pin);
+ $("#attSpells").innerHTML=pinned.length?`<div class="cap" style="margin-top:14px"><span>Incantesimi in evidenza</span></div><div class="list">${pinned.map(([s,i])=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto">
+   <span><b>${esc(s.nome||"Incantesimo")}</b><br><span style="color:var(--mute);font-size:14px">${esc(spText(s,c))}</span></span>
+   ${s.tipo==="altro"&&!(s.dado||"").trim()?"<span></span>":`<button class="pri" data-a="tiraS" data-i="${i}" aria-label="Tira ${esc(s.nome||"incantesimo")}">Tira</button>`}
+   ${lastRoll["s"+i]?`<div class="sub roll">${lastRoll["s"+i].map(l=>`<span>${esc(l)}</span>`).join("")}</div>`:""}</div>`).join("")}</div>`:"";
+ $("#privilegi").innerHTML=c.privilegi.length?c.privilegi.map((v,i)=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto">
+   <input value="${esc(v.nome)}" data-l="privilegi" data-i="${i}" data-f="nome" placeholder="Nome del privilegio" aria-label="Privilegio" style="font-weight:600">
+   <button class="x" data-a="del" data-l="privilegi" data-i="${i}" aria-label="Togli">✕</button>
+   <div class="sub"><textarea data-l="privilegi" data-i="${i}" data-f="desc" placeholder="Cosa fa, quando si usa, quante volte…" aria-label="Descrizione" style="min-height:80px">${esc(v.desc)}</textarea></div></div>`).join(""):`<p class="empty">Nessun privilegio.</p>`;
  $("#cond").innerHTML=COND.map(n=>`<button class="chip${c.cond.includes(n)?" on":""}" data-a="cond" data-n="${esc(n)}" aria-pressed="${c.cond.includes(n)}">${n}</button>`).join("");
  $("#esPips").innerHTML=pips("esaur",6,c.esaur,"bad","Indebolimento");
  $("#log").innerHTML=c.log.length?c.log.map(l=>`<li><time>${new Date(l.t).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</time><span>${esc(l.m)}</span></li>`).join(""):`<li><span class="empty">Qui compaiono celle usate, riposi e spese.</span></li>`;
@@ -460,12 +497,13 @@ document.addEventListener("input",e=>{
   if(k==="celle.dmax")c.celle.dmax=clamp(+v||0,0,99);
   save();renderLight();}
  else if(el.dataset.l){const it=c[el.dataset.l][+el.dataset.i];const f=el.dataset.f;
-  it[f]=el.type==="checkbox"?el.checked:(f==="max"||f==="xTiro"||f==="xDanni")?(+el.value||0):el.value;
+  it[f]=el.type==="checkbox"?el.checked:(f==="max"||f==="xTiro"||f==="xDanni"||f==="liv")?(+el.value||0):el.value;
   if(f==="max")it.u=Math.min(it.u||0,it.max);
   if(el.dataset.l==="attacchi"&&f==="car"&&el.value==="inc")it.modDanni=false;
   if(el.dataset.l==="attacchi"&&f==="car"&&(el.value==="for"||el.value==="des"))it.modDanni=true;
   save();if(el.tagName==="SELECT"||el.type==="checkbox")render();
-  else if(el.dataset.l==="attacchi"){const r=el.closest(".item")?.querySelector(".res");if(r)r.textContent=atkText(it,c)}}
+  else if(el.dataset.l==="attacchi"){const r=el.closest(".item")?.querySelector(".res");if(r)r.textContent=atkText(it,c)}
+  else if(el.dataset.l==="incantesimi"&&f!=="desc"){const r=el.closest(".item")?.querySelector(".res");if(r)r.textContent=spText(it,c)}}
 });
 document.addEventListener("change",e=>{if(e.target.dataset.l||e.target.dataset.k)setTimeout(render,0)});
 function renderLight(){const a=document.activeElement;render();if(a&&a.isConnected===false){}}
@@ -488,9 +526,9 @@ document.addEventListener("click",e=>{
  case"cella":{if(c.celle.c<1)return toast("Cintura vuota");commit("Cella usata",()=>spendCells(1));break}
  case"ricarica":commit("Cintura ricaricata",()=>{c.celle.c=c.celle.cmax});break;
  case"usaStr":{const s=c.strumenti[+d.i];if(c.celle.c<1)return toast("Cintura vuota: nessuna cella per lo strumento");commit(`${s.nome||"Strumento"}: −1 cella`,()=>spendCells(1));toast(`${s.nome||"Strumento"}: −1 cella`);break}
- case"add":{const l=d.l;commit("",()=>c[l].push(l==="risorse"?{nome:"",max:1,u:0,rip:"lungo"}:l==="oggetti"?{nome:"",qta:1}:l==="attacchi"?{nome:"",car:"for",comp:true,dado:"",tipo:"",xTiro:0,xDanni:0,modDanni:true}:{nome:"",note:""}));
+ case"add":{const l=d.l;commit("",()=>c[l].push(l==="risorse"?{nome:"",max:1,u:0,rip:"lungo"}:l==="oggetti"?{nome:"",qta:1}:l==="attacchi"?{nome:"",car:"for",comp:true,dado:"",tipo:"",xTiro:0,xDanni:0,modDanni:true}:l==="incantesimi"?{nome:"",liv:0,tipo:"tiro",tsCar:"des",dado:"",tipoDanno:"",modDanni:false,desc:"",pin:false}:l==="privilegi"?{nome:"",desc:""}:{nome:"",note:""}));
    const box=$("#"+l);box.lastElementChild?.querySelector("input")?.focus();break}
- case"del":if(d.l==="attacchi")for(const k in lastRoll)delete lastRoll[k];commit("",()=>c[d.l].splice(+d.i,1));break;
+ case"del":if(d.l==="attacchi"||d.l==="incantesimi")for(const k in lastRoll)delete lastRoll[k];commit("",()=>c[d.l].splice(+d.i,1));break;
  case"qta":commit("",()=>{const o=c.oggetti[+d.i];o.qta=Math.max(0,(+o.qta||0)+(+d.v))});break;
  case"get":{const v=+d.v;commit(`Gettoni ${sg(v)}`,()=>{c.gettoni=(+c.gettoni||0)+v});break}
  case"getSpend":case"getGain":{const n=amt("#getAmt");if(!n)return toast("Scrivi l'importo");const v=a==="getSpend"?-n:n;commit(`Gettoni ${sg(v)}`,()=>{c.gettoni=(+c.gettoni||0)+v});$("#getAmt").value="";break}
@@ -508,6 +546,7 @@ document.addEventListener("click",e=>{
    const ids=Object.keys(store.chars);if(!ids.length){const n=fresh();store.chars[n.id]=n;ids.push(n.id)}store.cur=ids[0];persist();render();toast("Scheda eliminata");break}
  case"pdf":exportPdf(b);break;
  case"tira":doRoll(+d.i);break;
+ case"tiraS":doSpell(+d.i);break;
  case"ordine":resetOrder();toast("Disposizione ripristinata");break;
  case"installa":install();break;
  case"chiudiInfo":$("#info").classList.remove("open");break;
@@ -532,6 +571,22 @@ function atkParts(a,c){const m=atkMod(a,c),pb=comp(c);const tiro=m+(a.comp?pb:0)
  const dan=dado?dado+(dm?(dm>0?"+":"-")+Math.abs(dm):""):(dm?String(dm):"");
  return{tiro:a.ts?"CD "+atkCd(a,c):sg(tiro),tiroN:tiro,dm,dado,dan:(dan+(a.tipo?" "+a.tipo:"")).trim()}}
 const lastRoll={};
+const CARN=Object.fromEntries(CAR);
+function spAtt(c){return comp(c)+(c.incCar?mod(c.car[c.incCar]):0)+(+c.incAttX||0)}
+function spCd(c){return 8+comp(c)+(c.incCar?mod(c.car[c.incCar]):0)+(+c.incCdX||0)}
+function spMod(s,c){return s.modDanni&&c.incCar?mod(c.car[c.incCar]):0}
+function spParts(s,c){const t=s.tipo==="tiro"?sg(spAtt(c)):s.tipo==="ts"?`CD ${spCd(c)} ${(CARN[s.tsCar]||"").slice(0,3)}`:"-";
+ const m=spMod(s,c),dado=(s.dado||"").trim();const dan=dado?dado+(m?(m>0?"+":"-")+Math.abs(m):""):"";
+ return{tiro:t,dm:m,dado,dan:(dan+(s.tipoDanno?" "+s.tipoDanno:"")).trim()}}
+function spText(s,c){const p=spParts(s,c);const t=s.tipo==="tiro"?`Tiro ${p.tiro}`:s.tipo==="ts"?`TS ${CARN[s.tsCar]||""} CD ${spCd(c)}`:"Nessun tiro";return p.dan?`${t} · ${p.dan}`:t}
+function doSpell(i){const c=S(),s=c.incantesimi[i];if(!s)return;const p=spParts(s,c),nome=s.nome||"Incantesimo",out=[];let crit=false,logm=nome+": ";
+ if(s.tipo==="tiro"){const r=rollD(20),b=spAtt(c);crit=r===20;const t=r+b;out.push(`Per colpire ${t}  (d20: ${r} ${b>=0?"+":"−"} ${Math.abs(b)})${crit?" · CRITICO!":r===1?" · 1 naturale":""}`);logm+=`colpire ${t}${crit?" (critico)":r===1?" (1 naturale)":""}`}
+ else if(s.tipo==="ts"){out.push(`Il bersaglio tira un TS di ${CARN[s.tsCar]||""} contro CD ${spCd(c)}`);logm+=`TS ${CARN[s.tsCar]||""} CD ${spCd(c)}`}
+ else logm+="lanciato";
+ if(p.dado||p.dm){const dr=rollDice(p.dado,crit);const tot=Math.max(0,dr.tot+p.dm);const det=[...dr.parts];if(p.dm)det.push(sg(p.dm));
+  out.push(`${/cur/i.test(s.tipoDanno||"")?"Cura":"Danni"} ${tot}${s.tipoDanno?" "+s.tipoDanno:""}${crit?" (dadi raddoppiati)":""}  (${det.join(" · ")})`);logm+=`, ${tot}${s.tipoDanno?" "+s.tipoDanno:""}`}
+ if(!out.length)out.push(`${nome}: nessun tiro da fare`);
+ lastRoll["s"+i]=out;log(logm);save();render();toast(out.join(" — "))}
 function rollD(n){const u=new Uint32Array(1);crypto.getRandomValues(u);return 1+u[0]%n}
 function rollDice(expr,crit){let tot=0;const parts=[];const re=/([+-]?)\s*(\d*)\s*[dD]\s*(\d+)|([+-]?)\s*(\d+)/g;let m;
  while((m=re.exec(expr||""))){if(m[3]){const s=m[1]==="-"?-1:1,n=Math.min(+(m[2]||1),50)*(crit?2:1),f=+m[3];if(!f)continue;const rs=[];for(let k=0;k<n;k++)rs.push(rollD(f));const sum=rs.reduce((x,y)=>x+y,0);tot+=s*sum;parts.push(`${s<0?"−":""}${n}d${f}: ${rs.join("+")}`)}
@@ -593,9 +648,10 @@ async function exportPdf(btn){
  F(6.5);txt("Indebolimento",X+2,190);pips(X+24,189.3,6,c.esaur);
  // attacchi
  head(10,203,190,"Armi e attacchi");F(6.5);txt("Nome",12,208);txt("Tiro",112,208);txt("Danni e tipo",130,208);
- const rows=Math.max(8,c.attacchi.length);let y=208;
- for(let i=0;i<rows&&y<284;i++){y+=7;doc.setLineWidth(.15);doc.line(10,y+1.6,200,y+1.6);doc.setLineWidth(.3);const a=c.attacchi[i];
-  if(a){const p=atkParts(a,c);F(9,true);txt(fit(a.nome,96),12,y);F(9);txt(p.tiro,112,y);txt(fit(p.dan,68),130,y)}}
+ const arows=[...c.attacchi.map(a=>({nome:a.nome,...atkParts(a,c)})),...c.incantesimi.filter(s=>s.pin).map(s=>({nome:s.nome||"Incantesimo",...spParts(s,c)}))];
+ const rows=Math.max(8,arows.length);let y=208;
+ for(let i=0;i<rows&&y<284;i++){y+=7;doc.setLineWidth(.15);doc.line(10,y+1.6,200,y+1.6);doc.setLineWidth(.3);const a=arows[i];
+  if(a){F(9,true);txt(fit(a.nome,96),12,y);F(9);txt(fit(a.tiro,17),112,y);txt(fit(a.dan,68),130,y)}}
 
  /* pagina 2 */
  doc.addPage();y=14;
@@ -612,10 +668,16 @@ async function exportPdf(btn){
  txt(`Caratteristica: ${ic?CAR.find(x=>x[0]===ic)[1]:"-"}`,10,y);txt(`CD: ${ic?8+pb+mod(c.car[ic])+(+c.incCdX||0):"-"}`,80,y);txt(`Attacco: ${ic?sg(pb+mod(c.car[ic])+(+c.incAttX||0)):"-"}`,120,y);
  const sl=c.slot.map((s,i)=>[i,s]).filter(([,s])=>+s.max>0);
  if(sl.length){for(const [i,s] of sl){need(6);y+=5.8;F(9,true);txt(`${i+1}° livello`,10,y);pips(32,y-1.2,clamp(+s.max,0,9),s.u)}}
- y+=4;F(6.5);txt("Incantesimi preparati",10,y+2);y+=2;lines(5);
+ y+=4;
+ if(c.incantesimi.length){const LV=["Trucchetto","1°","2°","3°","4°","5°","6°","7°","8°","9°"];
+  for(const s of c.incantesimi){need(12);y+=5.6;F(9.5,true);txt(fit(s.nome||"Incantesimo",80),10,y);F(8);txt(LV[+s.liv||0],92,y);txt(fit(spText(s,c),96),110,y);
+   if(s.desc){F(8);for(const ln of doc.splitTextToSize(T(s.desc),186)){need(4.5);y+=4.1;txt(ln,14,y)}}y+=1.2}y+=3}
+ else{F(6.5);txt("Incantesimi",10,y+2);y+=2;lines(5)}
  sec("Inventario");
  if(c.oggetti.length){c.oggetti.forEach((o,i)=>{const col=i%2,x=10+col*96;if(!col){need(6);y+=5.5}F(9);txt(fit(o.nome||"Oggetto",80),x,y);F(9,true);txt("x"+(+o.qta||0),x+90,y,{align:"right"})});y+=4}else lines(4);
- sec("Privilegi, tratti, competenze");para(c.tratti,6);
+ sec("Privilegi di classe");
+ if(c.privilegi.length){for(const v of c.privilegi){need(10);y+=5.6;F(9.5,true);txt(fit(v.nome||"Privilegio",186),10,y);if(v.desc){F(8.5);for(const ln of doc.splitTextToSize(T(v.desc),186)){need(4.6);y+=4.3;txt(ln,14,y)}}y+=1.5}y+=3}else lines(5);
+ sec("Tratti, talenti, competenze");para(c.tratti,5);
  sec("Perché sei a Fondovena");para(c.motivo,3);
  sec("Note");para(c.note,8);
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);F(7);txt(`Fondovena · ${c.nome||"scheda"} · pagina ${i} di ${n}`,105,292,{align:"center"})}
